@@ -6,7 +6,7 @@ import dev.nullclient.gui.AutoLogin;
 import dev.nullclient.gui.Join;
 import dev.nullclient.gui.MenuScreen;
 import dev.nullclient.gui.Pov;
-import dev.nullclient.gui.ParkourFreeCam;
+import dev.nullclient.gui.FreeCamera;
 import dev.nullclient.gui.ScreenSaver;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
@@ -56,7 +56,8 @@ public final class NullUI {
         Join.tick(mc);
         AutoLogin.tick(mc);
         Pov.tick(mc);
-        ParkourFreeCam.tick(mc);
+        FreeCamera.tick(mc);
+        FreeCamera.tickWorld(mc, nc.ai().activeAgent());
         ScriptRunner.tick(mc);
         ScreenSaver.tick(mc, nc);
         if (pendingToggle && (mc.gui.screen() == null || mc.gui.screen() instanceof MenuScreen)) {
@@ -76,7 +77,7 @@ public final class NullUI {
         boolean panic = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_END) == GLFW.GLFW_PRESS;
         if (panic && !panicDown) {
             ScriptRunner.stop();
-            ParkourFreeCam.stop(mc);
+            FreeCamera.stop();
             nc.ai().cancelAll();
             nc.macros().stopPlayback();
             nc.macros().stopRecording(false);
@@ -93,6 +94,6 @@ public final class NullUI {
     }
 
     public void shutdown() {
-        ParkourFreeCam.stop(Minecraft.getInstance());
+        FreeCamera.stop();
     }
 }

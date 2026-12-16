@@ -1,4 +1,3 @@
-
 {
   "required": false,
   "minVersion": "0.8",
@@ -9,7 +8,8 @@
     "KeyboardInputMixin",
     "MinecraftAccessor",
     "MinecraftMixin",
-    "WindowMixin"
+    "WindowMixin",
+    "CameraMixin"
   ],
   "injectors": {
     "defaultRequire": 0

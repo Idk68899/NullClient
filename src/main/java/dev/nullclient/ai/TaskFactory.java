@@ -11,13 +11,11 @@ import dev.nullclient.ai.plan.Step;
 import dev.nullclient.ai.plan.WikiKnowledge;
 import dev.nullclient.ai.task.Armor;
 import dev.nullclient.ai.task.BasicTasks;
-import dev.nullclient.ai.task.CourseNode;
 import dev.nullclient.ai.task.Guarded;
 import dev.nullclient.ai.task.MineTasks;
 import dev.nullclient.ai.task.Modes;
 import dev.nullclient.ai.task.NavTasks;
 import dev.nullclient.ai.task.Watched;
-import dev.nullclient.core.course.Course;
 import dev.nullclient.core.session.Profile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -31,7 +29,7 @@ import java.util.Set;
 
 /** Parses task strings into agents. speedrun is a fastest-mode shortcut for a single item goal, not a full Ender Dragon route. */
 public final class TaskFactory {
-    public static final String USAGE = "get <item> [count] | speedrun <item> [count] | armor <material> | plan <item> [count] | goto <x> <y> <z> | down | up | course <name> | mine <block> [count] | wander [radius] | follow <player> | stop";
+    public static final String USAGE = "get <item> [count] | speedrun <item> [count] | armor <material> | plan <item> [count] | goto <x> <y> <z> | down | up | mine <block> [count] | wander [radius] | follow <player> | stop";
 
     private TaskFactory() {
     }
@@ -80,24 +78,6 @@ public final class TaskFactory {
                 boolean down = kind.equals("down");
                 return new AIAgent(profile, down ? "get down" : "get out",
                         new Watched(new Guarded(down ? BasicTasks.downTree() : BasicTasks.upTree())), bb);
-            }
-            case "course": {
-                if (args.length < 2) {
-                    throw new IllegalArgumentException("usage: course <name>");
-                }
-                String blocked = Modes.blocker();
-                if (blocked != null) {
-                    throw new IllegalStateException(blocked);
-                }
-                String name = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
-                Course c = Course.find(name);
-                if (c == null) {
-                    throw new IllegalArgumentException("no course called '" + name + "' - make one in the Tools window");
-                }
-                if (c.points.isEmpty()) {
-                    throw new IllegalArgumentException("the course '" + c.name + "' has no checkpoints yet");
-                }
-                return new AIAgent(profile, "course " + c.name, new Watched(new Guarded(new CourseNode(c.positions()))), bb);
             }
             case "armor": {
                 String blocked = Modes.blockerForBlocks();

@@ -1,4 +1,4 @@
-name: Build NullClient-main-buildfix
+name: Build NullClient-main-worldnav
 on:
   workflow_dispatch:
   push:

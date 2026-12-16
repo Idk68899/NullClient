@@ -12,7 +12,7 @@ import java.util.Set;
 
 /** Turns free text into [verb, args...] and checks that named items and blocks exist. Understands basic commands like "get down". */
 public final class AIParse {
-    private static final Set<String> DIRECT = Set.of("goto", "wander", "follow", "stop", "down", "up", "course", "armor");
+    private static final Set<String> DIRECT = Set.of("goto", "wander", "follow", "stop", "down", "up", "armor");
     private static final Set<String> ITEM_VERBS = Set.of("get", "plan", "mine", "make", "craft", "give", "find", "collect", "gather", "bring");
     private static final Set<String> FILLER = Set.of("me", "a", "an", "the", "some", "please", "pls", "i", "want", "need", "to", "can", "you", "of");
 

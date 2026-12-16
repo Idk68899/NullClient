@@ -1,6 +1,7 @@
 package dev.nullclient.core.input;
 
 import dev.nullclient.ai.Say;
+import dev.nullclient.ai.AISettings;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
@@ -27,8 +28,8 @@ public final class InputOverride {
     public static volatile boolean inputHookRan;
     public static volatile boolean uiHookRan;
 
-    private static final double WALK_SPEED = 0.2158;
-    private static final double SPRINT_SPEED = 0.2806;
+    private static final double WALK_SPEED = 0.2250;
+    private static final double SPRINT_SPEED = 0.3050;
     private static final double SNEAK_SPEED = 0.0647;
     private static final double JUMP_VELOCITY = 0.42;
     private static final int STALL_WINDOW = 25;
@@ -190,7 +191,10 @@ public final class InputOverride {
         Vec3 v = p.getDeltaMovement();
         double vy = v.y;
         if (len > 1.0e-6) {
-            double speed = has(a, SNEAK) ? SNEAK_SPEED : (has(a, SPRINT) && forward > 0 ? SPRINT_SPEED : WALK_SPEED);
+            double speed = has(a, SNEAK) ? SNEAK_SPEED
+                    : (has(a, SPRINT) && forward > 0
+                    ? (AISettings.fastMovement() ? SPRINT_SPEED : 0.2806)
+                    : (AISettings.fastMovement() ? WALK_SPEED : 0.2158));
             if (p.isInWater()) {
                 speed *= 0.5;
             }

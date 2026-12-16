@@ -22,7 +22,7 @@ final class AiTab implements Tab {
     private static String taskText = "";
 
     private EditBox taskBox;
-    private final Button[] status = new Button[5];
+    private final Button[] status = new Button[6];
     private int panelW;
 
     @Override
@@ -48,11 +48,19 @@ final class AiTab implements Tab {
         });
         y += 24;
         int half = (w - 2) / 2;
-        ui.button("Mode: Fastest", x, y, half, () -> AISettings.setPlanningMode(AISettings.PlanningMode.FASTEST));
-        ui.button("Mode: Sequential", x + half + 2, y, half, () -> AISettings.setPlanningMode(AISettings.PlanningMode.SEQUENTIAL));
+        ui.button("Mode: Fastest", x, y, half, () -> { AISettings.setPlanningMode(AISettings.PlanningMode.FASTEST); ui.reopen(); });
+        ui.button("Mode: Sequential", x + half + 2, y, half, () -> { AISettings.setPlanningMode(AISettings.PlanningMode.SEQUENTIAL); ui.reopen(); });
         y += 24;
         ui.label("Planning: " + AISettings.planningMode().label(), x, y, w);
         y += 22;
+        ui.button("Instant turning: " + (AISettings.instantSteering() ? "ON" : "OFF"), x, y, half,
+                () -> { AISettings.setInstantSteering(!AISettings.instantSteering()); ui.reopen(); });
+        ui.button("Fast movement: " + (AISettings.fastMovement() ? "ON" : "OFF"), x + half + 2, y, half,
+                () -> { AISettings.setFastMovement(!AISettings.fastMovement()); ui.reopen(); });
+        y += 22;
+        ui.button("Route hints: " + (AISettings.routeHints() ? "ON" : "OFF"), x, y, w,
+                () -> { AISettings.setRouteHints(!AISettings.routeHints()); ui.reopen(); });
+        y += 24;
         ui.label("Tell it what to do, e.g. get me a diamond pickaxe (or speedrun diamond_pickaxe)", x, y, w);
         y += 22;
         taskBox = ui.box(taskText, x, y, w - 54, "task", 120);
@@ -122,6 +130,24 @@ final class AiTab implements Tab {
             line(3, "-");
         }
         List<String> r = RunLog.recent(1);
-        line(4, r.isEmpty() ? "log: -" : r.get(0));
+        if (a != null && p != null && AISettings.routeHints()) {
+            BlockPos target = a.navigationTarget();
+            if (target == null) {
+                line(4, "route: waiting for a target");
+            } else {
+                double dx = target.getX() + 0.5 - p.getX();
+                double dz = target.getZ() + 0.5 - p.getZ();
+                double dist = Math.hypot(dx, dz);
+                float rel = net.minecraft.util.Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - p.getYRot());
+                String arrow = Math.abs(rel) < 22.5f ? "↑" : rel < -157.5f || rel > 157.5f ? "↓"
+                        : rel < -112.5f ? "↙" : rel < -67.5f ? "←" : rel < -22.5f ? "↖"
+                        : rel < 22.5f ? "↑" : rel < 67.5f ? "↗" : rel < 112.5f ? "→" : "↘";
+                line(4, "next " + arrow + "  " + target.getX() + " " + target.getY() + " " + target.getZ()
+                        + "  " + Math.round(dist) + " blocks");
+            }
+        } else {
+            line(4, "route hints: " + (AISettings.routeHints() ? "no active target" : "OFF"));
+        }
+        line(5, r.isEmpty() ? "log: -" : r.get(0));
     }
 }

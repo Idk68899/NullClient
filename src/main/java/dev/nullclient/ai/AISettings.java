@@ -21,6 +21,9 @@ public final class AISettings {
     }
 
     private static volatile PlanningMode planningMode = PlanningMode.FASTEST;
+    private static volatile boolean instantSteering = true;
+    private static volatile boolean fastMovement = true;
+    private static volatile boolean routeHints = true;
 
     private AISettings() {
     }
@@ -34,6 +37,13 @@ public final class AISettings {
             planningMode = mode;
         }
     }
+
+    public static boolean instantSteering() { return instantSteering; }
+    public static void setInstantSteering(boolean value) { instantSteering = value; }
+    public static boolean fastMovement() { return fastMovement; }
+    public static void setFastMovement(boolean value) { fastMovement = value; }
+    public static boolean routeHints() { return routeHints; }
+    public static void setRouteHints(boolean value) { routeHints = value; }
 
     public static String[] planningModeLabels() {
         return new String[]{PlanningMode.FASTEST.label(), PlanningMode.SEQUENTIAL.label()};

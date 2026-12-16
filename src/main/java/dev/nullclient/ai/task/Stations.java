@@ -62,14 +62,40 @@ public final class Stations {
         return Status.FAILURE;
     }
 
+    /** Find a standable, in-reach cell with an unobstructed line to a station. */
+    private static BlockPos visibleStationCell(ClientLevel level, WorldView view, BlockPos station, BlockPos from) {
+        BlockPos best = null;
+        double bestCost = Double.MAX_VALUE;
+        Vec3 target = Vec3.atCenterOf(station);
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) {
+                if (dx == 0 && dz == 0) continue;
+                for (int y = station.getY() - 3; y <= station.getY() + 1; y++) {
+                    int x = station.getX() + dx;
+                    int z = station.getZ() + dz;
+                    if (!view.canStand(x, y, z) || view.nearHazard(x, y, z)) continue;
+                    Vec3 eye = new Vec3(x + 0.5, y + 1.62, z + 0.5);
+                    if (eye.distanceTo(target) > REACH || Breaker.firstBlocker(level, eye, station) != null) continue;
+                    double cost = Math.sqrt(new BlockPos(x, y, z).distSqr(from)) + eye.distanceTo(target) * 0.25;
+                    if (cost < bestCost) {
+                        bestCost = cost;
+                        best = new BlockPos(x, y, z);
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
     /** Heads for the furnace loaded earlier; falls back to any furnace nearby or one from the inventory. */
     public static Status rememberedFurnace(Blackboard bb) {
         ClientLevel level = bb.get(AIKeys.LEVEL);
+        LocalPlayer p = bb.get(AIKeys.PLAYER);
         BlockPos f = bb.get(AIKeys.FURNACE_POS);
         if (f == null || !MineTasks.idOf(level.getBlockState(f)).equals("furnace")) {
             return findStation(bb, "furnace");
         }
-        BlockPos stand = MineTasks.reachCell(new WorldView(level), f);
+        BlockPos stand = visibleStationCell(level, new WorldView(level), f, p.blockPosition());
         if (stand == null) {
             return fail(bb, "cannot reach the furnace at " + f.toShortString());
         }
@@ -154,7 +180,7 @@ public final class Stations {
             if (!MineTasks.idOf(level.getBlockState(pos)).equals(block)) {
                 continue;
             }
-            BlockPos stand = MineTasks.reachCell(view, pos);
+            BlockPos stand = visibleStationCell(level, view, pos, origin);
             if (stand != null) {
                 bb.set(AIKeys.STATION, pos);
                 bb.set(AIKeys.GOAL, stand);

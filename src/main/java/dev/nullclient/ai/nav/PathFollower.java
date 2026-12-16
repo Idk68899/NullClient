@@ -8,7 +8,6 @@ import dev.nullclient.core.input.InputOverride;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -25,16 +24,19 @@ import java.util.List;
 public final class PathFollower {
     public enum Result { RUNNING, DONE, FAILED }
 
-    private static final int STUCK_LIMIT = 60;
+    private static final int STUCK_LIMIT = 42;
     private static final int VALIDATE_EVERY = 8;
-    private static final int TURN_PATIENCE = 15;
 
     private final Path path;
     private int index = 1;
     private int consumed;
     private int stuck;
-    private int turnWait;
     private double bestDistance = Double.MAX_VALUE;
+    private double lastX;
+    private double lastY;
+    private double lastZ;
+    private boolean haveLastPosition;
+    private int noMoveTicks;
     private int age;
     private boolean sprinting;
     private String failure = "";
@@ -110,6 +112,18 @@ public final class PathFollower {
         }
         Vec3 pos = p.position();
         boolean grounded = p.onGround() || p.isInWater();
+        if (haveLastPosition) {
+            double moved = pos.distanceToSqr(new Vec3(lastX, lastY, lastZ));
+            if (moved < 0.0009 && grounded) noMoveTicks++;
+            else noMoveTicks = 0;
+        }
+        lastX = pos.x;
+        lastY = pos.y;
+        lastZ = pos.z;
+        haveLastPosition = true;
+        if (noMoveTicks > 36) {
+            return fail("movement blocked for " + noMoveTicks + " ticks; replanning around the obstruction");
+        }
 
         while (index < path.size()) {
             PathNode t = path.get(index);
@@ -125,6 +139,7 @@ public final class PathFollower {
             index++;
             consumed++;
             stuck = 0;
+            noMoveTicks = 0;
             bestDistance = Double.MAX_VALUE;
         }
         if (index >= path.size()) {
@@ -185,15 +200,9 @@ public final class PathFollower {
             return fail("stuck for " + STUCK_LIMIT + " ticks heading for " + where(t));
         }
 
-        // Smooth steering: aim midway toward the next node on straight stretches.
-        boolean nextFlat = index + 1 < path.size() && path.get(index + 1).move.isFlat();
+        // Aim at the actual next node. Midpoint smoothing cuts corners and can oscillate around tight turns.
         double ax = t.x + 0.5;
         double az = t.z + 0.5;
-        if (t.move.isFlat() && nextFlat) {
-            PathNode nx = path.get(index + 1);
-            ax = (ax + nx.x + 0.5) * 0.5;
-            az = (az + nx.z + 0.5) * 0.5;
-        }
         double adx = ax - pos.x;
         double adz = az - pos.z;
         double ahd = Math.hypot(adx, adz);
@@ -204,11 +213,11 @@ public final class PathFollower {
             InputOverride.setDirection(adx / ahd, adz / ahd);
         }
 
-        // Sprint with hysteresis: start on straight flat stretches, stop near the end or when the move changes.
-        boolean flatChain = t.move.isFlat() && (index + 1 >= path.size() || path.get(index + 1).move.isFlat());
-        if (flatChain && !p.isInWater() && hd > 1.2 && path.size() - index > 1) {
+        // Sprint whenever the next move is safe to sprint; stop only for precision moves.
+        boolean sprintMove = t.move == MoveType.WALK || t.move == MoveType.DIAGONAL;
+        if (sprintMove && !p.isInWater() && hd > 0.8 && path.size() - index > 1) {
             sprinting = true;
-        } else if (!flatChain || hd < 0.6 || p.isInWater()) {
+        } else if (!sprintMove || hd < 0.55 || p.isInWater()) {
             sprinting = false;
         }
 
@@ -265,16 +274,9 @@ public final class PathFollower {
             }
         }
 
-        // Pause to turn only when almost standing still; never stop a run for a turn.
-        float diff = Mth.wrapDegrees(yaw - p.getYRot());
-        double speed = Math.hypot(p.getDeltaMovement().x, p.getDeltaMovement().z);
-        if (grounded && Math.abs(diff) > 70.0f && speed < 0.1 && !InputOverride.velocityMode() && t.move != MoveType.PILLAR) {
-            if (turnWait < TURN_PATIENCE) {
-                turnWait++;
-                actions = 0;
-            }
-        } else {
-            turnWait = 0;
+        // If progress stalls while grounded, attempt a jump to escape shallow holes/edges.
+        if ((stuck > 8 || noMoveTicks > 6) && grounded && t.move != MoveType.PILLAR && !p.isInWater()) {
+            actions |= InputOverride.JUMP;
         }
         AIKeys.addActions(bb, actions);
         return Result.RUNNING;

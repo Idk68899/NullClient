@@ -1,6 +1,9 @@
 package dev.nullclient.gui;
 
 import dev.nullclient.ai.AIRuntime;
+import dev.nullclient.ai.AIAgent;
+import dev.nullclient.ai.nav.Path;
+import dev.nullclient.ai.nav.PathNode;
 import dev.nullclient.ai.nav.WorldView;
 import dev.nullclient.ai.task.Armor;
 import dev.nullclient.ai.task.CoursePreview;
@@ -277,6 +280,56 @@ final class ToolsPage implements Page {
         }
         List<BlockPos> pts = course.positions();
         boolean running = Ui.nc().ai().activeAgent() != null;
+        if (ParkourFreeCam.active()) {
+            Vec3 cam = ParkourFreeCam.position();
+            if (cam != null) {
+                BlockPos cp = BlockPos.containing(cam);
+                if (Math.abs(map.centerX - cp.getX()) > 8 || Math.abs(map.centerZ - cp.getZ()) > 8) {
+                    map.recenter(cp);
+                }
+            }
+        }
+        ui.button("Parkour freecam: " + (ParkourFreeCam.active() ? "ON (WASD / Space / Shift / arrows)" : "OFF"), x, y, w,
+                () -> {
+                    if (!ParkourFreeCam.active()) Ui.cmd("stopall");
+                    ParkourFreeCam.toggle(mc);
+                });
+        y += 22;
+        if (ParkourFreeCam.active()) {
+            Vec3 camPos = ParkourFreeCam.position();
+            if (camPos != null) {
+                ui.label("Freecam at " + Mth.floor(camPos.x) + " " + Mth.floor(camPos.y) + " " + Mth.floor(camPos.z)
+                        + " | arrows rotate, WASD move, Space/Shift vertical", x, y, w, Theme.MUTED);
+                y += 12;
+            }
+            ui.button("Set checkpoint at freecam", x, y, w, 18, () -> {
+                Vec3 cam = ParkourFreeCam.position();
+                if (cam == null) return;
+                int bx = Mth.floor(cam.x);
+                int by = Mth.floor(cam.y);
+                int bz = Mth.floor(cam.z);
+                WorldView view = new WorldView(mc.level);
+                BlockPos best = null;
+                double bestD = Double.MAX_VALUE;
+                for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) {
+                    for (int dy = -12; dy <= 4; dy++) {
+                        BlockPos candidate = new BlockPos(bx + dx, by + dy, bz + dz);
+                        if (!view.canStand(candidate.getX(), candidate.getY(), candidate.getZ())
+                                || view.nearHazard(candidate.getX(), candidate.getY(), candidate.getZ())) continue;
+                        double d = Vec3.atCenterOf(candidate).distanceToSqr(cam);
+                        if (d < bestD) { bestD = d; best = candidate; }
+                    }
+                }
+                if (best == null) {
+                    note = "no safe standable checkpoint near the freecam position";
+                } else {
+                    add(best, "freecam");
+                    if (!course.points.isEmpty()) preview = new CoursePreview(course.positions(), p);
+                    map.recenter(best);
+                }
+            });
+            y += 22;
+        }
         int half = (w - 4) / 2;
         ui.button("Mark my position", x, y, half, 18, () -> add(p.blockPosition(), "your position"));
         ui.button("Mark where I look", x + half + 4, y, half, 18, () -> markLook(mc));
@@ -375,6 +428,21 @@ final class ToolsPage implements Page {
                     }
                     last = new int[]{px, py};
                 }
+            }
+        }
+        AIAgent activeAgent = Ui.nc().ai().activeAgent();
+        Path activePath = activeAgent == null ? null : activeAgent.navigationPath();
+        if (activePath != null && activePath.size() > 1) {
+            int from = Math.max(0, activeAgent.navigationIndex() - 1);
+            int[] lastRoute = null;
+            for (int i = from; i < activePath.size(); i++) {
+                PathNode n = activePath.get(i);
+                int px = mapX + map.colOf(n.x) * cell + cell / 2;
+                int py = mapY + map.rowOf(n.z) * cell + cell / 2;
+                if (lastRoute != null) {
+                    Shapes.arrow(ui, lastRoute[0], lastRoute[1], px, py, 0xFF40E8FF);
+                }
+                lastRoute = new int[]{px, py};
             }
         }
         int[] prev = null;

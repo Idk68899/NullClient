@@ -103,6 +103,15 @@ public final class AIAgent {
     }
 
     /** Best available world position for the HUD direction indicator. */
+    public Path navigationPath() {
+        return bb.get(AIKeys.PATH);
+    }
+
+    public int navigationIndex() {
+        PathFollower follower = bb.get(AIKeys.FOLLOWER);
+        return follower == null ? 1 : follower.index();
+    }
+
     public BlockPos navigationTarget() {
         Path path = bb.get(AIKeys.PATH);
         if (path != null) {
@@ -315,31 +324,34 @@ public final class AIAgent {
         }
         Float yaw = bb.get(AIKeys.YAW);
         if (yaw != null) {
-            float cur = p.getYRot();
-            float diff = Mth.wrapDegrees(yaw - cur);
-            yawVel = steer(diff, yawVel, YAW_MAX_VEL);
-            if (Math.abs(diff) < 0.5f && Math.abs(yawVel) < 0.8f) {
-                p.setYRot(cur + diff);
+            if (AISettings.instantSteering()) {
+                // Snap to the route heading. Spring steering can overshoot at corners and produce spin loops.
+                p.setYRot(Mth.wrapDegrees(yaw));
+                p.yRotO = p.getYRot();
                 yawVel = 0.0f;
             } else {
+                float cur = p.getYRot();
+                float diff = Mth.wrapDegrees(yaw - cur);
+                yawVel = steer(diff, yawVel, YAW_MAX_VEL);
                 p.setYRot(cur + yawVel);
             }
         } else {
-            yawVel *= 0.5f;
+            yawVel = 0.0f;
         }
         Float pitch = bb.get(AIKeys.PITCH);
         if (pitch != null) {
-            float cur = p.getXRot();
-            float diff = pitch - cur;
-            pitchVel = steer(diff, pitchVel, PITCH_MAX_VEL);
-            if (Math.abs(diff) < 0.5f && Math.abs(pitchVel) < 0.8f) {
-                p.setXRot(Mth.clamp(cur + diff, -90.0f, 90.0f));
+            if (AISettings.instantSteering()) {
+                p.setXRot(Mth.clamp(pitch, -90.0f, 90.0f));
+                p.xRotO = p.getXRot();
                 pitchVel = 0.0f;
             } else {
+                float cur = p.getXRot();
+                float diff = pitch - cur;
+                pitchVel = steer(diff, pitchVel, PITCH_MAX_VEL);
                 p.setXRot(Mth.clamp(cur + pitchVel, -90.0f, 90.0f));
             }
         } else {
-            pitchVel *= 0.5f;
+            pitchVel = 0.0f;
         }
 
         if (Say.verbose) {

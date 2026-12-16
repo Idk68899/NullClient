@@ -2,6 +2,7 @@ package dev.nullclient.ui;
 
 import dev.nullclient.NullClient;
 import dev.nullclient.ai.AIAgent;
+import dev.nullclient.ai.AISettings;
 import dev.nullclient.ai.AIMemory;
 import dev.nullclient.ai.AIRuntime;
 import dev.nullclient.ai.RunLog;
@@ -46,7 +47,13 @@ final class AiTab implements Tab {
             ui.reopen();
         });
         y += 24;
-        ui.label("Tell it what to do, e.g. get me a diamond pickaxe", x, y, w);
+        int half = (w - 2) / 2;
+        ui.button("Mode: Fastest", x, y, half, () -> AISettings.setPlanningMode(AISettings.PlanningMode.FASTEST));
+        ui.button("Mode: Sequential", x + half + 2, y, half, () -> AISettings.setPlanningMode(AISettings.PlanningMode.SEQUENTIAL));
+        y += 24;
+        ui.label("Planning: " + AISettings.planningMode().label(), x, y, w);
+        y += 22;
+        ui.label("Tell it what to do, e.g. get me a diamond pickaxe (or speedrun diamond_pickaxe)", x, y, w);
         y += 22;
         taskBox = ui.box(taskText, x, y, w - 54, "task", 120);
         ui.button("Run", x + w - 50, y, 50, () -> {

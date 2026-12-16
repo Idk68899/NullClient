@@ -1,6 +1,7 @@
 package dev.nullclient.ai.task;
 
 import dev.nullclient.ai.AIKeys;
+import dev.nullclient.ai.AISettings;
 import dev.nullclient.ai.RunLog;
 import dev.nullclient.ai.bt.Blackboard;
 import dev.nullclient.ai.bt.Condition;
@@ -267,7 +268,11 @@ public final class MineTasks {
             if (view.touchesHazard(c.getX(), c.getY(), c.getZ())) {
                 continue;
             }
-            double base = Math.sqrt(c.distSqr(origin)) + 2.0 * Math.abs(c.getY() - origin.getY());
+            double horizontal = Math.hypot(c.getX() - origin.getX(), c.getZ() - origin.getZ());
+            double vertical = Math.abs(c.getY() - origin.getY());
+            double base = AISettings.planningMode() == AISettings.PlanningMode.FASTEST
+                    ? horizontal + vertical * 1.35
+                    : Math.sqrt(c.distSqr(origin)) + 2.0 * vertical;
             if (base >= bestScore) {
                 continue;
             }

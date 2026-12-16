@@ -2,6 +2,10 @@ package dev.nullclient.ui.panel;
 
 import dev.nullclient.NullClient;
 import dev.nullclient.ai.AIAgent;
+import dev.nullclient.ai.AISettings;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import dev.nullclient.core.macro.MacroManager;
 import dev.nullclient.ui.GlassTheme;
 import imgui.ImGui;
@@ -25,10 +29,30 @@ public final class HudOverlay {
         if (ImGui.begin("##nullhud", FLAGS)) {
             GlassTheme.colored(GlassTheme.CYAN, "NullClient");
             ImGui.sameLine();
-            GlassTheme.colored(GlassTheme.MUTED, ".ai menu");
+            GlassTheme.colored(GlassTheme.MUTED, ".ai menu  |  " + AISettings.planningMode().label());
             if (agent != null) {
                 GlassTheme.colored(GlassTheme.CYAN, "AI  " + agent.profile().name + "  " + agent.label());
                 GlassTheme.colored(GlassTheme.MUTED, agent.activeNodes());
+                Minecraft mc = Minecraft.getInstance();
+                BlockPos target = agent.navigationTarget();
+                if (mc.player != null && target != null) {
+                    double dx = target.getX() + 0.5 - mc.player.getX();
+                    double dz = target.getZ() + 0.5 - mc.player.getZ();
+                    double distance = Math.sqrt(dx * dx + dz * dz);
+                    float targetYaw = (float) (Math.toDegrees(Math.atan2(-dx, dz)));
+                    float relative = Mth.wrapDegrees(targetYaw - mc.player.getYRot());
+                    String arrow = Math.abs(relative) < 22.5f ? "↑"
+                            : relative < -157.5f || relative > 157.5f ? "↓"
+                            : relative < -112.5f ? "↙"
+                            : relative < -67.5f ? "←"
+                            : relative < -22.5f ? "↖"
+                            : relative < 22.5f ? "↑"
+                            : relative < 67.5f ? "↗"
+                            : relative < 112.5f ? "→" : "↘";
+                    GlassTheme.colored(GlassTheme.AMBER, "Target " + arrow + "  "
+                            + target.getX() + " " + target.getY() + " " + target.getZ()
+                            + "  " + Math.round(distance) + "m");
+                }
             }
             if (macros.isRecording()) {
                 GlassTheme.colored(GlassTheme.RED, "REC  " + macros.recordingName() + "  " + macros.recordedTicks() + "t");

@@ -74,6 +74,11 @@ public final class WorldScanner {
             }
         }
         sections.clear();
+        queue.clear();
+        cursor = 0;
+        idle = 0;
+        lastCenter = Long.MIN_VALUE;
+        lastRefreshTick = Long.MIN_VALUE;
         fullPass = false;
     }
 

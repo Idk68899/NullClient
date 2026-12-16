@@ -29,9 +29,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/** Parses task strings into agents. goto, down, up, course, armor, get and mine run inside the safety guard and the stuck watchdog. */
+/** Parses task strings into agents. speedrun is a fastest-mode shortcut for a single item goal, not a full Ender Dragon route. */
 public final class TaskFactory {
-    public static final String USAGE = "get <item> [count] | armor <material> | plan <item> [count] | goto <x> <y> <z> | down | up | course <name> | mine <block> [count] | wander [radius] | follow <player> | stop";
+    public static final String USAGE = "get <item> [count] | speedrun <item> [count] | armor <material> | plan <item> [count] | goto <x> <y> <z> | down | up | course <name> | mine <block> [count] | wander [radius] | follow <player> | stop";
 
     private TaskFactory() {
     }
@@ -120,9 +120,12 @@ public final class TaskFactory {
                 return new AIAgent(profile, "armor " + mat,
                         new Watched(new Guarded(new Sequence("Armor " + mat, true, pieces.toArray(new Node[0])))), bb);
             }
-            case "get": {
+            case "get":
+            case "speedrun": {
+                boolean speedrun = kind.equals("speedrun");
                 if (args.length < 2 || args.length > 3) {
-                    throw new IllegalArgumentException("usage: get <item> [count]  e.g. get iron_pickaxe");
+                    throw new IllegalArgumentException("usage: " + kind + " <item> [count]  e.g. "
+                            + kind + " iron_pickaxe");
                 }
                 String blocked = Modes.blockerForBlocks();
                 if (blocked != null) {
@@ -133,8 +136,12 @@ public final class TaskFactory {
                 if (count < 1 || count > 512) {
                     throw new IllegalArgumentException("count must be 1-512");
                 }
-                check(p, item, count, "get " + item + (count > 1 ? " " + count : ""));
-                return new AIAgent(profile, "get " + item + " x" + count, new Watched(new Guarded(new GoalNode(item, count))), bb);
+                check(p, item, count, (speedrun ? "speedrun " : "get ") + item + (count > 1 ? " " + count : ""));
+                if (speedrun) {
+                    AISettings.setPlanningMode(AISettings.PlanningMode.FASTEST);
+                }
+                return new AIAgent(profile, (speedrun ? "speedrun " : "get ") + item + " x" + count,
+                        new Watched(new Guarded(new GoalNode(item, count))), bb);
             }
             case "mine": {
                 if (args.length < 2 || args.length > 3) {

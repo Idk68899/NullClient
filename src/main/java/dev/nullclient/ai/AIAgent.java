@@ -102,6 +102,21 @@ public final class AIAgent {
         return sb.toString();
     }
 
+    /** Best available world position for the HUD direction indicator. */
+    public BlockPos navigationTarget() {
+        Path path = bb.get(AIKeys.PATH);
+        if (path != null) {
+            PathFollower follower = bb.get(AIKeys.FOLLOWER);
+            int index = follower == null ? 1 : follower.index();
+            if (index < path.size()) {
+                PathNode node = path.get(index);
+                return new BlockPos(node.x, node.y, node.z);
+            }
+        }
+        BlockPos target = bb.get(AIKeys.TARGET);
+        return target != null ? target : bb.get(AIKeys.GOAL);
+    }
+
     void setState(State s, String msg) {
         this.state = s;
         this.message = msg == null ? "" : msg;

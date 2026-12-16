@@ -2,6 +2,7 @@ package dev.nullclient.ui.panel;
 
 import dev.nullclient.NullClient;
 import dev.nullclient.ai.AIAgent;
+import dev.nullclient.ai.AISettings;
 import dev.nullclient.core.event.Events;
 import dev.nullclient.core.event.Subscribe;
 import dev.nullclient.core.session.Profile;
@@ -22,6 +23,7 @@ public final class AIPanel extends Panel {
 
     private final NullClient nc;
     private final ImInt profileIdx = new ImInt(0);
+    private final ImInt planningModeIdx = new ImInt(0);
     private final ImString task = new ImString("goto 0 64 0", 128);
     private final Deque<String> log = new ArrayDeque<>();
     private String info = "";
@@ -56,8 +58,17 @@ public final class AIPanel extends Panel {
         profileIdx.set(Math.min(profileIdx.get(), names.length - 1));
         ImGui.setNextItemWidth(220f);
         ImGui.combo("Profile", profileIdx, names);
+        planningModeIdx.set(AISettings.planningMode() == AISettings.PlanningMode.FASTEST ? 0 : 1);
+        ImGui.setNextItemWidth(220f);
+        if (ImGui.combo("Planning mode", planningModeIdx, AISettings.planningModeLabels())) {
+            AISettings.setPlanningMode(planningModeIdx.get() == 0
+                    ? AISettings.PlanningMode.FASTEST : AISettings.PlanningMode.SEQUENTIAL);
+        }
+        ImGui.textDisabled(AISettings.planningMode() == AISettings.PlanningMode.FASTEST
+                ? "Greedy: picks the lowest estimated-cost target immediately."
+                : "Sequential: finishes the current objective before choosing the next.");
         ImGui.setNextItemWidth(320f);
-        ImGui.inputTextWithHint("Task", "goto x y z | wander [r] | follow name", task);
+        ImGui.inputTextWithHint("Task", "goto x y z | get item | speedrun item", task);
         Profile p = profiles.get(profileIdx.get());
         if (ImGui.button("Start")) {
             try {

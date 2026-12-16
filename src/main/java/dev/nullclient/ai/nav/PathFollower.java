@@ -24,8 +24,8 @@ import java.util.List;
 public final class PathFollower {
     public enum Result { RUNNING, DONE, FAILED }
 
-    private static final int STUCK_LIMIT = 42;
-    private static final int VALIDATE_EVERY = 8;
+    private static final int STUCK_LIMIT = 16;
+    private static final int VALIDATE_EVERY = 4;
 
     private final Path path;
     private int index = 1;
@@ -121,8 +121,8 @@ public final class PathFollower {
         lastY = pos.y;
         lastZ = pos.z;
         haveLastPosition = true;
-        if (noMoveTicks > 36) {
-            return fail("movement blocked for " + noMoveTicks + " ticks; replanning around the obstruction");
+        if (noMoveTicks > 16) {
+            return fail("no positional progress for " + noMoveTicks + " ticks; searching for an escape route");
         }
 
         while (index < path.size()) {
@@ -170,7 +170,7 @@ public final class PathFollower {
         double dz = t.z + 0.5 - pos.z;
         double hd = Math.hypot(dx, dz);
 
-        if (hd > 6.0 || pos.y < t.y - 4.5) {
+        if (hd > 4.5 || pos.y < t.y - 1.8) {
             return fail("drifted off the route near " + where(t));
         }
 
@@ -275,8 +275,13 @@ public final class PathFollower {
         }
 
         // If progress stalls while grounded, attempt a jump to escape shallow holes/edges.
-        if ((stuck > 8 || noMoveTicks > 6) && grounded && t.move != MoveType.PILLAR && !p.isInWater()) {
-            actions |= InputOverride.JUMP;
+        if ((stuck > 3 || noMoveTicks > 3) && t.move != MoveType.PILLAR && !p.isInWater()) {
+            // First recovery response is a jump; if airborne, stop pushing into the obstruction.
+            if (grounded) {
+                actions |= InputOverride.JUMP;
+            } else if (noMoveTicks > 7) {
+                actions = (actions & ~InputOverride.FORWARD) | InputOverride.BACK;
+            }
         }
         AIKeys.addActions(bb, actions);
         return Result.RUNNING;

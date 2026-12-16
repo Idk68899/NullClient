@@ -47,7 +47,12 @@ public final class AStarPathfinder {
         private final int gz;
         private final int maxExpansions;
         private final PathNode start;
-        private final PriorityQueue<PathNode> open = new PriorityQueue<>((a, b) -> Double.compare(a.f(), b.f()));
+        private final PriorityQueue<PathNode> open = new PriorityQueue<>((a, b) -> {
+            int byF = Double.compare(a.f(), b.f());
+            if (byF != 0) return byF;
+            int byH = Double.compare(a.h, b.h);
+            return byH != 0 ? byH : Double.compare(b.g, a.g);
+        });
         private final Long2ObjectOpenHashMap<PathNode> best = new Long2ObjectOpenHashMap<>();
         private final Set<PathNode> closed = Collections.newSetFromMap(new IdentityHashMap<>());
 
@@ -163,8 +168,10 @@ public final class AStarPathfinder {
             if (v.isWater(x, y, z)) {
                 extra += WATER_EXTRA;
             }
-            if (v.nearHazard(x, y, z)) {
-                extra += 6.0;
+            if (v.touchesHazard(x, y, z)) {
+                extra += 12.0;
+            } else if (v.nearHazard(x, y, z)) {
+                extra += 7.0;
             }
             double g = from.g + cost + extra;
             long key = BlockPos.asLong(x, y, z);
@@ -234,7 +241,8 @@ public final class AStarPathfinder {
                 int dz = d[1];
                 if (v.canStand(x + dx, y, z + dz)
                         && v.bodyFree(x + dx, y, z) && v.bodyFree(x + dx, y + 1, z)
-                        && v.bodyFree(x, y, z + dz) && v.bodyFree(x, y + 1, z + dz)) {
+                        && v.bodyFree(x, y, z + dz) && v.bodyFree(x, y + 1, z + dz)
+                        && !v.touchesHazard(x + dx, y, z + dz)) {
                     offer(n, x + dx, y, z + dz, MoveType.DIAGONAL, 1.45);
                 }
             }

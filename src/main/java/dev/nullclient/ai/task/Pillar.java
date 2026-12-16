@@ -16,10 +16,10 @@ import net.minecraft.world.phys.Vec3;
 public final class Pillar {
     public enum Result { BUSY, DONE, FAILED }
 
-    private static final int LOOK_PATIENCE = 14;
+    private static final int LOOK_PATIENCE = 30;
     private static final int EQUIP_PATIENCE = 40;
-    private static final int GROUND_PATIENCE = 16;
-    private static final int MAX_MISSES = 4;
+    private static final int GROUND_PATIENCE = 24;
+    private static final int MAX_MISSES = 6;
 
     private long column = Long.MIN_VALUE;
     private int lookWait;
@@ -70,7 +70,10 @@ public final class Pillar {
             }
             return Result.BUSY;
         }
-        if (p.getXRot() < 70.0f && lookWait++ < LOOK_PATIENCE) {
+        if (p.getXRot() < 70.0f) {
+            if (++lookWait > LOOK_PATIENCE) {
+                return fail("could not aim down to place a climbing block");
+            }
             return Result.BUSY;
         }
 

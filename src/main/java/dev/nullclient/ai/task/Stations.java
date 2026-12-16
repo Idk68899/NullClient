@@ -42,6 +42,7 @@ public final class Stations {
     private static final int OPEN_TIMEOUT = 120;
 
     private static String lastResult = "none";
+    private static int restoreSelectedSlot = -1;
 
     private Stations() {
     }
@@ -289,6 +290,7 @@ public final class Stations {
         LocalPlayer p = bb.get(AIKeys.PLAYER);
         BlockPos st = bb.get(AIKeys.STATION);
         if (expected.test(p.containerMenu)) {
+            restoreHandSlot(p);
             bb.set(AIKeys.STEP_TICKS, 0);
             return Status.SUCCESS;
         }
@@ -298,6 +300,7 @@ public final class Stations {
         int t = bb.getOrDefault(AIKeys.STEP_TICKS, 0) + 1;
         bb.set(AIKeys.STEP_TICKS, t);
         if (t > OPEN_TIMEOUT || mc.gameMode == null) {
+            restoreHandSlot(p);
             return fail(bb, "could not open the station at " + st.toShortString() + " (last click result: " + lastResult + ")");
         }
         Vec3 c = Vec3.atCenterOf(st);
@@ -307,6 +310,10 @@ public final class Stations {
         bb.set(AIKeys.YAW, (float) Math.toDegrees(Math.atan2(-dx, dz)));
         bb.set(AIKeys.PITCH, (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))));
         if (t % 8 == 0) {
+            // Station blocks should receive a clean block interaction. A held tool/item can
+            // consume the click first (reported as wasItemInteraction=true), so temporarily
+            // select an empty hotbar slot and restore the user's slot after the menu opens.
+            selectEmptyHandSlot(p);
             Direction face = Direction.getApproximateNearest(p.getX() - c.x, p.getEyeY() - c.y, p.getZ() - c.z);
             Vec3 hit = new Vec3(c.x + face.getStepX() * 0.5, c.y + face.getStepY() * 0.5, c.z + face.getStepZ() * 0.5);
             var result = mc.gameMode.useItemOn(p, InteractionHand.MAIN_HAND, new BlockHitResult(hit, face, st, false));
@@ -317,11 +324,32 @@ public final class Stations {
 
     public static Status closeMenu(Blackboard bb) {
         LocalPlayer p = bb.get(AIKeys.PLAYER);
+        restoreHandSlot(p);
         if (p.containerMenu != p.inventoryMenu) {
             p.closeContainer();
         }
         bb.set(AIKeys.CLICKS, null);
         return Status.SUCCESS;
+    }
+
+
+    private static void selectEmptyHandSlot(LocalPlayer p) {
+        Inventory inv = p.getInventory();
+        if (restoreSelectedSlot >= 0) return;
+        for (int i = 0; i < 9; i++) {
+            if (inv.getItem(i).isEmpty()) {
+                restoreSelectedSlot = inv.getSelectedSlot();
+                inv.setSelectedSlot(i);
+                return;
+            }
+        }
+    }
+
+    private static void restoreHandSlot(LocalPlayer p) {
+        if (restoreSelectedSlot >= 0) {
+            p.getInventory().setSelectedSlot(restoreSelectedSlot);
+            restoreSelectedSlot = -1;
+        }
     }
 
     /** Puts the item in the selected hotbar slot. Returns true once it is in hand. */

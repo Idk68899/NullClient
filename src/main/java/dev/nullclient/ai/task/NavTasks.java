@@ -30,9 +30,10 @@ import java.util.concurrent.ThreadLocalRandom;
  * health and whether a water bucket is available (see {@link #fallLimit}). A missing goal never crashes the planner.
  */
 public final class NavTasks {
-    private static final int MAX_REPLANS = 12;
-    private static final long SEARCH_NANOS = 6_000_000L;
-    private static final int SEARCH_CHUNK = 40;
+    private static final int MAX_REPLANS = 20;
+    // Small per-tick slices keep mobile frame time stable while allowing useful search progress.
+    private static final long SEARCH_NANOS = 2_000_000L;
+    private static final int SEARCH_CHUNK = 48;
     private static final int MAX_EXPANSIONS = 15_000;
     private static final int MAX_EXPANSIONS_DIG = 8_000;
     private static final int MAX_AVOID = 40;
@@ -150,7 +151,7 @@ public final class NavTasks {
                 return Status.RUNNING;
             }
             boolean dig = bb.getOrDefault(AIKeys.ALLOW_DIG, false);
-            boolean pillar = dig && Placer.count(p) > 0;
+            boolean pillar = Placer.count(p) > 0;
             search = new AStarPathfinder.Search(new WorldView(level, bb.get(AIKeys.AVOID)), p.blockPosition(), goal,
                     dig ? MAX_EXPANSIONS_DIG : MAX_EXPANSIONS, dig, pillar).maxFall(fallLimit(p));
             bb.set(AIKeys.SEARCH, search);
@@ -192,11 +193,17 @@ public final class NavTasks {
             return;
         }
         AIKeys.BadSet avoid = bb.get(AIKeys.AVOID);
-        if (avoid == null || avoid.size() > MAX_AVOID) {
+        if (avoid == null || avoid.size() > MAX_AVOID - 5) {
             avoid = new AIKeys.BadSet();
             bb.set(AIKeys.AVOID, avoid);
         }
         avoid.add(BlockPos.asLong(n.x, n.y, n.z));
+        // Penalize the failed approach as a small pocket, not just one exact cell. This stops
+        // A* from producing nearly identical routes that hit the same corner from the side.
+        avoid.add(BlockPos.asLong(n.x + 1, n.y, n.z));
+        avoid.add(BlockPos.asLong(n.x - 1, n.y, n.z));
+        avoid.add(BlockPos.asLong(n.x, n.y, n.z + 1));
+        avoid.add(BlockPos.asLong(n.x, n.y, n.z - 1));
     }
 
     static Status followPath(Blackboard bb) {

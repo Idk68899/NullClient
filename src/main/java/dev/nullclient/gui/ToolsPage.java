@@ -289,7 +289,7 @@ final class ToolsPage implements Page {
                 }
             }
         }
-        ui.button("Parkour freecam: " + (ParkourFreeCam.active() ? "ON (WASD / Space / Shift / arrows)" : "OFF"), x, y, w,
+        ui.button("Parkour freecam: " + (ParkourFreeCam.active() ? "ON (WASD / Space / Shift / arrows)" : "OFF"), x, y, w, 18,
                 () -> {
                     if (!ParkourFreeCam.active()) Ui.cmd("stopall");
                     ParkourFreeCam.toggle(mc);

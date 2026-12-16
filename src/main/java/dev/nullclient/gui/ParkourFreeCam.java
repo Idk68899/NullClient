@@ -3,6 +3,7 @@ package dev.nullclient.gui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.Vec3;
 import org.lwjgl.glfw.GLFW;
@@ -30,7 +31,7 @@ public final class ParkourFreeCam {
         }
         LocalPlayer player = mc.player;
         if (player == null || mc.level == null) return;
-        camera = net.minecraft.world.entity.EntityType.ARMOR_STAND.create(mc.level, EntitySpawnReason.COMMAND);
+        camera = EntityTypes.ARMOR_STAND.create(mc.level, EntitySpawnReason.COMMAND);
         if (camera == null) return;
         camera.setPos(player.getX(), player.getEyeY(), player.getZ());
         camera.setNoGravity(true);

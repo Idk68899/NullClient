@@ -62,6 +62,7 @@ public final class NullClient implements ClientModInitializer {
         bus.register(new AICommand(ai, profiles));
         // The scanner stays idle until ".ai start" tells it what to index.
         bus.register(WorldScanner.INSTANCE);
+        bus.register(dev.nullclient.course.SpeedrunTracker.INSTANCE);
 
         NullUI built = new NullUI(this);
         layouts.bindPanels(built::panels);

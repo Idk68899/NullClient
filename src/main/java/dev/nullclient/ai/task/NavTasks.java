@@ -32,11 +32,11 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class NavTasks {
     private static final int MAX_REPLANS = 20;
     // Small per-tick slices keep mobile frame time stable while allowing useful search progress.
-    private static final long SEARCH_NANOS = 2_000_000L;
+    private static final long SEARCH_NANOS = 3_000_000L;
     private static final int SEARCH_CHUNK = 48;
-    private static final int MAX_EXPANSIONS = 15_000;
-    private static final int MAX_EXPANSIONS_DIG = 8_000;
-    private static final int MAX_AVOID = 40;
+    private static final int MAX_EXPANSIONS = 40_000;
+    private static final int MAX_EXPANSIONS_DIG = 15_000;
+    private static final int MAX_AVOID = 200;
 
     private NavTasks() {
     }
@@ -152,8 +152,10 @@ public final class NavTasks {
             }
             boolean dig = bb.getOrDefault(AIKeys.ALLOW_DIG, false);
             boolean pillar = Placer.count(p) > 0;
-            search = new AStarPathfinder.Search(new WorldView(level, bb.get(AIKeys.AVOID)), p.blockPosition(), goal,
-                    dig ? MAX_EXPANSIONS_DIG : MAX_EXPANSIONS, dig, pillar).maxFall(fallLimit(p));
+            WorldView view = new WorldView(level);
+            search = new AStarPathfinder.Search(view, view.feetCell(p.position()), goal,
+                    dig ? MAX_EXPANSIONS_DIG : MAX_EXPANSIONS, dig, pillar)
+                    .maxFall(fallLimit(p)).penalties(bb.get(AIKeys.AVOID));
             bb.set(AIKeys.SEARCH, search);
         }
         long end = System.nanoTime() + SEARCH_NANOS;
@@ -192,18 +194,18 @@ public final class NavTasks {
         if (n.move.isDig()) {
             return;
         }
-        AIKeys.BadSet avoid = bb.get(AIKeys.AVOID);
-        if (avoid == null || avoid.size() > MAX_AVOID - 5) {
-            avoid = new AIKeys.BadSet();
+        AIKeys.Penalties avoid = bb.get(AIKeys.AVOID);
+        if (avoid == null || avoid.size() > MAX_AVOID) {
+            avoid = new AIKeys.Penalties();
             bb.set(AIKeys.AVOID, avoid);
         }
-        avoid.add(BlockPos.asLong(n.x, n.y, n.z));
-        // Penalize the failed approach as a small pocket, not just one exact cell. This stops
-        // A* from producing nearly identical routes that hit the same corner from the side.
-        avoid.add(BlockPos.asLong(n.x + 1, n.y, n.z));
-        avoid.add(BlockPos.asLong(n.x - 1, n.y, n.z));
-        avoid.add(BlockPos.asLong(n.x, n.y, n.z + 1));
-        avoid.add(BlockPos.asLong(n.x, n.y, n.z - 1));
+        // A failed approach makes that cell and its neighbours more expensive, not forbidden. The route may still
+        // use them if nothing else exists, and the next plan simply prefers a different way in.
+        avoid.bump(BlockPos.asLong(n.x, n.y, n.z), 10.0);
+        avoid.bump(BlockPos.asLong(n.x + 1, n.y, n.z), 3.0);
+        avoid.bump(BlockPos.asLong(n.x - 1, n.y, n.z), 3.0);
+        avoid.bump(BlockPos.asLong(n.x, n.y, n.z + 1), 3.0);
+        avoid.bump(BlockPos.asLong(n.x, n.y, n.z - 1), 3.0);
     }
 
     static Status followPath(Blackboard bb) {

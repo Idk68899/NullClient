@@ -10,6 +10,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 
+import java.util.HashMap;
 import java.util.HashSet;
 
 public final class AIKeys {
@@ -18,6 +19,13 @@ public final class AIKeys {
 
     /** Positions (packed longs) that proved unreachable for the current gather step. */
     public static final class BadSet extends HashSet<Long> {
+    }
+
+    /** Extra path cost per cell where earlier routes failed; soft, so a goal never becomes unreachable because of it. */
+    public static final class Penalties extends HashMap<Long, Double> {
+        public void bump(long key, double amount) {
+            merge(key, amount, (a, b) -> Math.min(60.0, a + b));
+        }
     }
 
     public static final Key<LocalPlayer> PLAYER = Key.of("player", LocalPlayer.class);
@@ -38,7 +46,7 @@ public final class AIKeys {
 
     // navigation
     public static final Key<Boolean> ALLOW_DIG = Key.of("allowDig", Boolean.class);
-    public static final Key<BadSet> AVOID = Key.of("avoid", BadSet.class);
+    public static final Key<Penalties> AVOID = Key.of("avoid", Penalties.class);
 
     // mining
     public static final Key<BlockPos> TARGET = Key.of("target", BlockPos.class);

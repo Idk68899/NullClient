@@ -125,6 +125,9 @@ public final class InputOverride {
             window = 0;
             moved = 0;
             jumpAssist = false;
+            // The direct-movement fallback is a per-task emergency measure; leaving it on forever breaks
+            // normal physics (jump arcs, ladders, ice) for every later task.
+            velocityMode = false;
             return;
         }
         int a = actions;
@@ -157,7 +160,7 @@ public final class InputOverride {
         double d = Math.hypot(x - lastX, z - lastZ);
         lastX = x;
         lastZ = z;
-        if (has(a, FORWARD) && p.onGround()) {
+        if (has(a, FORWARD) && p.onGround() && !p.horizontalCollision) {
             moved += d;
             window++;
         } else {

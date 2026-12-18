@@ -39,7 +39,7 @@ public final class AStarPathfinder {
         private static final double PILLAR_COST = 5.0;
         private static final double LONG_FALL_COST = 2.0;
 
-        private final WorldView v;
+        private final Terrain v;
         private final boolean allowDig;
         private final boolean canPillar;
         private final int gx;
@@ -56,21 +56,22 @@ public final class AStarPathfinder {
         private final Long2ObjectOpenHashMap<PathNode> best = new Long2ObjectOpenHashMap<>();
         private final Set<PathNode> closed = Collections.newSetFromMap(new IdentityHashMap<>());
 
+        private java.util.Map<Long, Double> penalties;
         private int maxFall = MAX_FALL;
         private int expansions;
         private PathNode closest;
         private PathNode found;
         private State state = State.RUNNING;
 
-        public Search(WorldView view, BlockPos from, BlockPos goal, int maxExpansions) {
+        public Search(Terrain view, BlockPos from, BlockPos goal, int maxExpansions) {
             this(view, from, goal, maxExpansions, false, false);
         }
 
-        public Search(WorldView view, BlockPos from, BlockPos goal, int maxExpansions, boolean allowDig) {
+        public Search(Terrain view, BlockPos from, BlockPos goal, int maxExpansions, boolean allowDig) {
             this(view, from, goal, maxExpansions, allowDig, false);
         }
 
-        public Search(WorldView view, BlockPos from, BlockPos goal, int maxExpansions, boolean allowDig, boolean canPillar) {
+        public Search(Terrain view, BlockPos from, BlockPos goal, int maxExpansions, boolean allowDig, boolean canPillar) {
             this.v = view;
             this.allowDig = allowDig;
             this.canPillar = canPillar;
@@ -88,6 +89,12 @@ public final class AStarPathfinder {
         /** The longest drop (in blocks) the search may plan; call before stepping. */
         public Search maxFall(int blocks) {
             this.maxFall = Math.max(MAX_FALL, blocks);
+            return this;
+        }
+
+        /** Soft costs for cells where earlier routes failed. Unlike walls, these never make the goal unreachable. */
+        public Search penalties(java.util.Map<Long, Double> map) {
+            this.penalties = map == null || map.isEmpty() ? null : map;
             return this;
         }
 
@@ -173,8 +180,14 @@ public final class AStarPathfinder {
             } else if (v.nearHazard(x, y, z)) {
                 extra += 7.0;
             }
-            double g = from.g + cost + extra;
             long key = BlockPos.asLong(x, y, z);
+            if (penalties != null) {
+                Double pen = penalties.get(key);
+                if (pen != null) {
+                    extra += pen;
+                }
+            }
+            double g = from.g + cost + extra;
             PathNode existing = best.get(key);
             if (existing != null && existing.g <= g) {
                 return;
@@ -197,6 +210,18 @@ public final class AStarPathfinder {
                 if (v.isWater(x, y + 1, z) && v.canStand(x, y + 1, z)) {
                     offer(n, x, y + 1, z, MoveType.SWIM, 1.2);
                 }
+            }
+
+            // ladders and vines
+            if (v.climbable(x, y, z)) {
+                if (v.bodyFree(x, y + 1, z) && (v.climbable(x, y + 1, z) || v.canStand(x, y + 1, z))) {
+                    offer(n, x, y + 1, z, MoveType.CLIMB, 1.5);
+                }
+                if (v.bodyFree(x, y - 1, z) && (v.climbable(x, y - 1, z) || v.canStand(x, y - 1, z))) {
+                    offer(n, x, y - 1, z, MoveType.CLIMB, 1.2);
+                }
+            } else if (v.climbable(x, y - 1, z) && v.bodyFree(x, y, z) && v.bodyFree(x, y + 1, z)) {
+                offer(n, x, y - 1, z, MoveType.CLIMB, 1.2);
             }
 
             // climb by placing a block under our feet; chains are allowed because a block we will place counts as floor
@@ -289,7 +314,7 @@ public final class AStarPathfinder {
                 if (!(v.bodyFree(ix, y, iz) && v.bodyFree(ix, y + 1, iz) && v.bodyFree(ix, y + 2, iz))) {
                     break;
                 }
-                if (d >= 3 && !runUp) {
+                if (d >= 3 && (!runUp || !v.bodyFree(x, y + 3, z))) {
                     break;
                 }
                 int lx = x + dx * d;
@@ -298,9 +323,17 @@ public final class AStarPathfinder {
                     if (dy == 1 && d > 3) {
                         continue;
                     }
-                    if (v.canStand(lx, y + dy, lz)) {
-                        offer(n, lx, y + dy, lz, MoveType.PARKOUR, 3.0 + d + (d == MAX_JUMP ? 2.0 : 0.0));
+                    if (!v.canStand(lx, y + dy, lz)) {
+                        continue;
                     }
+                    // the landing column must be open from the take-off height, or the jump ends in a wall
+                    if (dy < 0 && !(v.bodyFree(lx, y, lz) && v.bodyFree(lx, y + 1, lz))) {
+                        continue;
+                    }
+                    if (dy == 1 && !v.bodyFree(lx, y + 3, lz)) {
+                        continue;
+                    }
+                    offer(n, lx, y + dy, lz, MoveType.PARKOUR, 3.0 + d + (d == MAX_JUMP ? 2.0 : 0.0));
                 }
             }
         }

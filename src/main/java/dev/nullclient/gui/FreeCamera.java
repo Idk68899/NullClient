@@ -105,9 +105,22 @@ public final class FreeCamera {
         return new Vec3(-Math.sin(yr) * cp, -Math.sin(pr), Math.cos(yr) * cp);
     }
 
-    /** Spawns world-space particles so route and destination remain visible in the actual 3D world. */
+    /**
+     * Draws the route, destination and parkour course as real 3D lines (see {@link WorldOverlay}). If the gizmo API
+     * is unavailable it falls back to particles so something is still visible in the world.
+     */
     public static void tickWorld(Minecraft mc, AIAgent agent) {
         if (mc.level == null || mc.player == null) return;
+        BlockPos shownDestination = destinationMarker ? destination : null;
+        WorldOverlay.route = routeOverlay;
+        if (!WorldOverlay.broken()) {
+            WorldOverlay.emit(mc, agent, shownDestination);
+            if (!WorldOverlay.broken()) return;
+        }
+        particleFallback(mc, agent);
+    }
+
+    private static void particleFallback(Minecraft mc, AIAgent agent) {
         long tick = mc.level.getGameTime();
         if (tick == lastParticleTick) return;
         lastParticleTick = tick;
@@ -118,7 +131,6 @@ public final class FreeCamera {
                 double yy = destination.getY() + 0.15 + i * 0.38;
                 mc.level.addParticle(ParticleTypes.END_ROD, c.x, yy, c.z, 0.0, 0.0, 0.0);
             }
-            mc.level.addParticle(ParticleTypes.HAPPY_VILLAGER, c.x, destination.getY() + 2.7, c.z, 0.0, 0.0, 0.0);
         }
 
         if (!routeOverlay || agent == null) return;
@@ -132,8 +144,7 @@ public final class FreeCamera {
             if (previous != null) {
                 Vec3 a = new Vec3(previous.x + 0.5, previous.y + 0.18, previous.z + 0.5);
                 Vec3 b = new Vec3(node.x + 0.5, node.y + 0.18, node.z + 0.5);
-                double distance = a.distanceTo(b);
-                int steps = Math.max(1, Math.min(5, (int) Math.ceil(distance / 0.7)));
+                int steps = Math.max(1, Math.min(5, (int) Math.ceil(a.distanceTo(b) / 0.7)));
                 for (int s = 0; s <= steps && emitted < 90; s++) {
                     Vec3 p = a.lerp(b, s / (double) steps);
                     mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, p.x, p.y, p.z, 0.0, 0.0, 0.0);

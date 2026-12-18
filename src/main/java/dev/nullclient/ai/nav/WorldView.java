@@ -4,11 +4,13 @@ import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.Set;
@@ -18,7 +20,7 @@ import java.util.Set;
  * Cells in the optional {@code blocked} set (positions where earlier routes failed) are treated as solid walls
  * that cannot be stood in, passed or dug.
  */
-public final class WorldView {
+public final class WorldView implements Terrain {
     private static final int PASSABLE = 1;
     private static final int SOLID_TOP = 2;
     private static final int HAZARD = 4;
@@ -26,6 +28,8 @@ public final class WorldView {
     private static final int FLUID = 16;
     private static final int SOLID = 32;
     private static final int PROTECTED = 64;
+    private static final int LOW = 128;
+    private static final int CLIMB = 256;
 
     private static final Set<Block> HAZARD_BLOCKS = Set.of(
             Blocks.FIRE, Blocks.SOUL_FIRE, Blocks.MAGMA_BLOCK, Blocks.CAMPFIRE, Blocks.SOUL_CAMPFIRE,
@@ -76,8 +80,17 @@ public final class WorldView {
         VoxelShape shape = s.getCollisionShape(level, mp);
         boolean empty = shape.isEmpty();
         int f = 0;
-        if (empty && !hazard) {
+        boolean climb = !hazard && s.is(BlockTags.CLIMBABLE);
+        boolean low = !empty && !hazard && !climb
+                && shape.min(Direction.Axis.Y) < 0.001 && shape.max(Direction.Axis.Y) <= 0.5626;
+        if ((empty || low || climb) && !hazard) {
             f |= PASSABLE;
+        }
+        if (low) {
+            f |= LOW;
+        }
+        if (climb) {
+            f |= CLIMB;
         }
         if (hazard) {
             f |= HAZARD;
@@ -88,7 +101,7 @@ public final class WorldView {
         if (water || lava) {
             f |= FLUID;
         }
-        if (!empty) {
+        if (!empty && !low && !climb) {
             f |= SOLID;
             float hardness = s.getDestroySpeed(level, mp);
             if (hardness < 0.0f || hardness > 20.0f || PROTECTED_BLOCKS.contains(s.getBlock())) {
@@ -96,7 +109,8 @@ public final class WorldView {
             }
             if (!hazard) {
                 double top = shape.max(Direction.Axis.Y);
-                if (top >= 0.999 && top <= 1.001) {
+                // farmland, dirt paths, soul sand and chests are a little under a full block but still walkable without a jump
+                if (top >= 0.8 && top <= 1.001) {
                     f |= SOLID_TOP;
                 }
             }
@@ -105,27 +119,57 @@ public final class WorldView {
     }
 
     /** The body (one block cell) can occupy this cell: no collision, no hazard, chunk loaded. */
+    @Override
     public boolean bodyFree(int x, int y, int z) {
         return (flags(x, y, z) & PASSABLE) != 0;
     }
 
+    @Override
     public boolean isWater(int x, int y, int z) {
         return (flags(x, y, z) & WATER) != 0;
     }
 
+    @Override
     public boolean isSolidTop(int x, int y, int z) {
         return (flags(x, y, z) & SOLID_TOP) != 0;
     }
 
-    /** A two-block-tall player can stand (or float, in water) with feet in this cell. */
+    @Override
+    public boolean climbable(int x, int y, int z) {
+        return (flags(x, y, z) & CLIMB) != 0;
+    }
+
+    @Override
+    public boolean lowFloor(int x, int y, int z) {
+        return (flags(x, y, z) & LOW) != 0;
+    }
+
+    /** A two-block-tall player can stand (or float, in water; or hang on a ladder) with feet in this cell. */
+    @Override
     public boolean canStand(int x, int y, int z) {
         if (!bodyFree(x, y, z) || !bodyFree(x, y + 1, z)) {
             return false;
         }
-        return isSolidTop(x, y - 1, z) || isWater(x, y, z);
+        if (lowFloor(x, y, z)) {
+            // feet sit half a block up, so the head needs the cell above that too
+            return bodyFree(x, y + 2, z) && !isWater(x, y, z);
+        }
+        return isSolidTop(x, y - 1, z) || isWater(x, y, z) || climbable(x, y, z);
+    }
+
+    /** The cell the player's feet are in, correcting for floors a few pixels below full height (farmland, paths). */
+    public BlockPos feetCell(Vec3 pos) {
+        int x = (int) Math.floor(pos.x);
+        int z = (int) Math.floor(pos.z);
+        int y = (int) Math.floor(pos.y + 1.0e-4);
+        if (!bodyFree(x, y, z) && bodyFree(x, y + 1, z) && bodyFree(x, y + 2, z)) {
+            y++;
+        }
+        return new BlockPos(x, y, z);
     }
 
     /** Hazard (lava, fire, cactus, ...) adjacent at feet or floor level. */
+    @Override
     public boolean nearHazard(int x, int y, int z) {
         for (int i = 0; i < 4; i++) {
             int nx = x + (i == 0 ? 1 : i == 1 ? -1 : 0);
@@ -138,6 +182,7 @@ public final class WorldView {
     }
 
     /** True if the cell itself or any of its six neighbours is lava, fire or another hazard. Water does not count. */
+    @Override
     public boolean touchesHazard(int x, int y, int z) {
         return (flags(x, y, z) & HAZARD) != 0
                 || (flags(x + 1, y, z) & HAZARD) != 0 || (flags(x - 1, y, z) & HAZARD) != 0
@@ -154,6 +199,7 @@ public final class WorldView {
     }
 
     /** 0 if the cell is already free, 1 if it must be dug (and is safe to), -1 if it cannot be cleared. */
+    @Override
     public int digCost(int x, int y, int z) {
         int f = flags(x, y, z);
         if ((f & PASSABLE) != 0) {
@@ -165,6 +211,7 @@ public final class WorldView {
         return -1;
     }
 
+    @Override
     public boolean clearable(int x, int y, int z) {
         return digCost(x, y, z) >= 0;
     }

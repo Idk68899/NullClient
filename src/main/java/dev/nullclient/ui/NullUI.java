@@ -58,6 +58,7 @@ public final class NullUI {
         Pov.tick(mc);
         FreeCamera.tick(mc);
         FreeCamera.tickWorld(mc, nc.ai().activeAgent());
+        dev.nullclient.course.CourseManager.INSTANCE.tick(mc);
         ScriptRunner.tick(mc);
         ScreenSaver.tick(mc, nc);
         if (pendingToggle && (mc.gui.screen() == null || mc.gui.screen() instanceof MenuScreen)) {
@@ -78,6 +79,7 @@ public final class NullUI {
         if (panic && !panicDown) {
             ScriptRunner.stop();
             FreeCamera.stop();
+            dev.nullclient.course.CourseManager.INSTANCE.stop("Stopped.");
             nc.ai().cancelAll();
             nc.macros().stopPlayback();
             nc.macros().stopRecording(false);

@@ -20,7 +20,7 @@ import java.util.List;
  * scrolls (wheel, scrollbar, or dragging empty space). Drawn entirely by our own code (see {@link Ui}).
  */
 public final class MenuScreen extends Screen {
-    private static final List<Page> PAGES = List.of(new AiPage(), new BuildPage(), new SpeedrunPage(), new ParkourPage(), new ToolsPage(), new ViewPage(), new AccountsPage(), new PovPage(),
+    private static final List<Page> PAGES = List.of(new AiPage(), new ModulesPage(), new BuildPage(), new SpeedrunPage(), new ParkourPage(), new ToolsPage(), new ViewPage(), new AccountsPage(), new PovPage(),
             new PluginsPage(), new ProxyPage(), new MacrosPage(), new LoggerPage(), new ServerPage(), new SettingsPage());
     private static final Page MAIN = new MainPage();
     private static final Ui UI = new Ui();
@@ -215,7 +215,12 @@ public final class MenuScreen extends Screen {
             });
             UI.beginContent((int) -win.scroll);
             try {
-                win.page.draw(UI, x + 8, cy, w - 22, vh - 12);
+                try {
+                    win.page.draw(UI, x + 8, cy, w - 22, vh - 12);
+                } catch (RuntimeException e) {
+                    // a page that needs a world (player, level) simply says so on the title screen
+                    UI.label("Join a world to use this page.", x + 8, cy, w - 22, Theme.MUTED);
+                }
             } catch (RuntimeException e) {
                 UI.text("error: " + e.getMessage(), x + 8, cy, Theme.BAD);
             }

@@ -51,7 +51,7 @@ public final class NullUI {
         }
     }
 
-    /** RIGHT SHIFT toggles the menu; END is the panic key that stops every agent, script and macro, and wakes the screen. */
+    /** RIGHT CTRL toggles the menu (right shift belongs to the Autism menu); END is the panic key that stops every agent, script and macro, and wakes the screen. */
     public void pollHotkeys(Minecraft mc) {
         Join.tick(mc);
         AutoLogin.tick(mc);
@@ -59,6 +59,7 @@ public final class NullUI {
         FreeCamera.tick(mc);
         FreeCamera.tickWorld(mc, nc.ai().activeAgent());
         dev.nullclient.course.CourseManager.INSTANCE.tick(mc);
+        dev.nullclient.module.ModuleManager.INSTANCE.tick(mc);
         ScriptRunner.tick(mc);
         ScreenSaver.tick(mc, nc);
         if (pendingToggle && (mc.gui.screen() == null || mc.gui.screen() instanceof MenuScreen)) {
@@ -69,7 +70,7 @@ public final class NullUI {
         if (window == 0L) {
             return;
         }
-        boolean toggle = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
+        boolean toggle = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS;
         if (toggle && !toggleDown && !MenuScreen.typing()) {
             toggleNow(mc);
         }

@@ -211,6 +211,65 @@ public final class AICommand {
                 reportBuild();
                 return;
             }
+            case "mod", "module", "modules" -> {
+                dev.nullclient.module.ModuleManager mm = dev.nullclient.module.ModuleManager.INSTANCE;
+                if (t.length < 3) {
+                    StringBuilder sb = new StringBuilder("modules: ");
+                    for (dev.nullclient.module.Module m : mm.all()) {
+                        sb.append(m.enabled() ? "[x]" : "[ ]").append(m.id).append("  ");
+                    }
+                    reply(sb.toString(), ChatFormatting.GRAY);
+                    reply("usage: .ai mod <name> [on|off]   (the Modules menu page has settings and binds)", ChatFormatting.GRAY);
+                    return;
+                }
+                dev.nullclient.module.Module m = mm.get(t[2]);
+                if (m == null) {
+                    reply("no module '" + t[2] + "'", ChatFormatting.RED);
+                    return;
+                }
+                if (t.length > 3) {
+                    m.setEnabled(t[3].equalsIgnoreCase("on") || t[3].equalsIgnoreCase("true"));
+                } else {
+                    m.toggle();
+                }
+                return;
+            }
+            case "friend" -> {
+                if (t.length >= 4 && t[2].equalsIgnoreCase("add")) {
+                    dev.nullclient.module.modules.KillAura.FRIENDS.add(t[3].toLowerCase(java.util.Locale.ROOT));
+                    reply("friend added: " + t[3], ChatFormatting.GREEN);
+                } else if (t.length >= 4 && t[2].equalsIgnoreCase("del")) {
+                    dev.nullclient.module.modules.KillAura.FRIENDS.remove(t[3].toLowerCase(java.util.Locale.ROOT));
+                    reply("friend removed: " + t[3], ChatFormatting.YELLOW);
+                } else {
+                    reply("friends: " + dev.nullclient.module.modules.KillAura.FRIENDS + "   usage: .ai friend add|del <name>", ChatFormatting.GRAY);
+                }
+                return;
+            }
+            case "wp", "waypoint", "waypoints" -> {
+                LocalPlayer wp = Minecraft.getInstance().player;
+                String sub = t.length > 2 ? t[2].toLowerCase(java.util.Locale.ROOT) : "list";
+                if (sub.equals("add") && t.length > 3 && wp != null) {
+                    dev.nullclient.module.modules.Waypoints.add(t[3], wp.blockPosition());
+                    reply("waypoint '" + t[3] + "' saved at " + wp.blockPosition().toShortString(), ChatFormatting.GREEN);
+                } else if (sub.equals("del") && t.length > 3) {
+                    reply(dev.nullclient.module.modules.Waypoints.remove(t[3]) ? "removed" : "no such waypoint", ChatFormatting.YELLOW);
+                } else if (sub.equals("go") && t.length > 3) {
+                    var w = dev.nullclient.module.modules.Waypoints.find(t[3]);
+                    if (w == null) {
+                        reply("no such waypoint", ChatFormatting.RED);
+                    } else {
+                        handle(new String[]{t[0], "goto", Integer.toString(w.x), Integer.toString(w.y), Integer.toString(w.z)});
+                    }
+                } else {
+                    StringBuilder sb = new StringBuilder("waypoints: ");
+                    for (var w : dev.nullclient.module.modules.Waypoints.list()) {
+                        sb.append(w.name).append(" (").append(w.x).append(' ').append(w.y).append(' ').append(w.z).append(")  ");
+                    }
+                    reply(sb.toString(), ChatFormatting.GRAY);
+                }
+                return;
+            }
             case "schem" -> {
                 if (t.length < 3) {
                     java.util.List<String> files = dev.nullclient.build.SchematicLoader.files();

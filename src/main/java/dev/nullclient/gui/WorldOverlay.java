@@ -69,7 +69,7 @@ public final class WorldOverlay {
         };
     }
 
-    private static void line(Vec3 a, Vec3 b, int colour, float width) {
+    public static void line(Vec3 a, Vec3 b, int colour, float width) {
         if (throughWalls) {
             Gizmos.line(a, b, colour, width).setAlwaysOnTop();
         } else {
@@ -77,7 +77,7 @@ public final class WorldOverlay {
         }
     }
 
-    private static void box(AABB bb, int colour) {
+    public static void box(AABB bb, int colour) {
         if (throughWalls) {
             Gizmos.cuboid(bb, GizmoStyle.stroke(colour)).setAlwaysOnTop();
         } else {
@@ -103,6 +103,7 @@ public final class WorldOverlay {
             if (hologram) {
                 drawBuild(mc);
             }
+            dev.nullclient.module.ModuleManager.INSTANCE.render(mc);
         } catch (Throwable t) {
             broken = true;
         }

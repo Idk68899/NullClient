@@ -1,26 +1,46 @@
 {
   "schemaVersion": 1,
-  "id": "nullclient",
+  "id": "autism",
   "version": "${version}",
-  "name": "NullClient",
-  "description": "Minecraft client AI with detached world freecam and live 3D navigation markers.",
+  "name": "AUTISM Client",
+  "description": "AUTISM Client is an elite packet, macro, and duping toolkit built for players who want total control. Includes NullClient: pathfinding AI, builder with hologram, parkour courses, speedruns and schematics.",
   "authors": [
-    "NullClient"
+    "Melonik"
   ],
-  "license": "MIT",
+  "contributors": [
+    "Melonik"
+  ],
+  "contact": {
+    "homepage": "https://ko-fi.com/melonik",
+    "sources": "https://ko-fi.com/melonik"
+  },
+  "custom": {
+    "modmenu": {
+      "links": {
+        "Discord": "https://discord.gg/2WQuvztM8m",
+        "Donate": "https://ko-fi.com/melonik"
+      }
+    }
+  },
+  "icon": "assets/autismclient/icon.png",
   "environment": "client",
   "entrypoints": {
     "client": [
+      "autismclient.AutismClientMod",
       "dev.nullclient.NullClient"
+    ],
+    "modmenu": [
+      "autismclient.compat.AutismModMenuIntegration"
     ]
   },
   "mixins": [
+    "autism.mixins.json",
     "nullclient.mixins.json"
   ],
   "depends": {
-    "fabricloader": ">=0.19.3",
-    "minecraft": ">=26.2",
     "java": ">=25",
-    "fabric-api": "*"
+    "minecraft": "${mc_version}",
+    "fabricloader": ">=0.19.3",
+    "fabric-api": ">=${fabric_api_version}"
   }
 }

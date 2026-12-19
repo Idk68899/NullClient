@@ -57,6 +57,7 @@ public final class AStarPathfinder {
         private final Set<PathNode> closed = Collections.newSetFromMap(new IdentityHashMap<>());
 
         private java.util.Map<Long, Double> penalties;
+        private boolean allowParkour = true;
         private int maxFall = MAX_FALL;
         private int expansions;
         private PathNode closest;
@@ -96,6 +97,21 @@ public final class AStarPathfinder {
         public Search penalties(java.util.Map<Long, Double> map) {
             this.penalties = map == null || map.isEmpty() ? null : map;
             return this;
+        }
+
+        public Search parkour(boolean on) {
+            this.allowParkour = on;
+            return this;
+        }
+
+        /** Path to the nearest point the search reached, or null if it never got anywhere. Used when no full route exists. */
+        public Path closestPath() {
+            return closest == start || closest == null ? null : build(closest, true);
+        }
+
+        /** How far (in blocks, roughly) the nearest reached point is from the goal. */
+        public double closestDistance() {
+            return closest == null ? -1 : closest.h;
         }
 
         public State state() {
@@ -255,7 +271,9 @@ public final class AStarPathfinder {
                             break;
                         }
                     }
-                    parkour(n, dx, dz);
+                    if (allowParkour) {
+                        parkour(n, dx, dz);
+                    }
                 }
                 if (allowDig) {
                     digMoves(n, dx, dz);

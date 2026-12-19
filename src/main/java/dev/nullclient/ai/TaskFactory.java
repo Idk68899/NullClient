@@ -11,6 +11,7 @@ import dev.nullclient.ai.plan.Step;
 import dev.nullclient.ai.plan.WikiKnowledge;
 import dev.nullclient.ai.task.Armor;
 import dev.nullclient.ai.task.BasicTasks;
+import dev.nullclient.ai.task.BuildTasks;
 import dev.nullclient.ai.task.Guarded;
 import dev.nullclient.ai.task.MineTasks;
 import dev.nullclient.ai.task.Modes;
@@ -29,7 +30,7 @@ import java.util.Set;
 
 /** Parses task strings into agents. speedrun is a fastest-mode shortcut for a single item goal, not a full Ender Dragon route. */
 public final class TaskFactory {
-    public static final String USAGE = "get <item> [count] | speedrun <item> [count] | armor <material> | plan <item> [count] | goto <x> <y> <z> | down | up | mine <block> [count] | wander [radius] | follow <player> | stop";
+    public static final String USAGE = "build <design> | invent <goal> | buildrun | get <item> [count] | speedrun <item> [count] | armor <material> | plan <item> [count] | goto <x> <y> <z> | down | up | mine <block> [count] | wander [radius] | follow <player> | stop";
 
     private TaskFactory() {
     }
@@ -68,6 +69,19 @@ public final class TaskFactory {
                 bb.set(AIKeys.GOAL, goal);
                 return new AIAgent(profile, "goto " + goal.getX() + " " + goal.getY() + " " + goal.getZ(),
                         new Watched(new Guarded(NavTasks.gotoTree())), bb);
+            }
+            case "buildrun": {
+                String blocked = Modes.blockerForBlocks();
+                if (blocked != null) {
+                    throw new IllegalStateException(blocked);
+                }
+                dev.nullclient.build.BuildJob job = dev.nullclient.build.BuildJob.INSTANCE;
+                String why = job.start();
+                if (why != null) {
+                    throw new IllegalStateException(why);
+                }
+                return new AIAgent(profile, "build " + job.source().name,
+                        new Watched(new Guarded(BuildTasks.tree())), bb);
             }
             case "down":
             case "up": {

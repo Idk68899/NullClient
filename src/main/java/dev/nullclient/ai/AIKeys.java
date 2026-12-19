@@ -35,6 +35,7 @@ public final class AIKeys {
     public static final Key<Path> PATH = Key.of("path", Path.class);
     public static final Key<AStarPathfinder.Search> SEARCH = Key.of("search", AStarPathfinder.Search.class);
     public static final Key<PathFollower> FOLLOWER = Key.of("follower", PathFollower.class);
+    public static final Key<Boolean> NEAREST_TRIED = Key.of("nearestTried", Boolean.class);
     public static final Key<Integer> REPLANS = Key.of("replans", Integer.class);
     public static final Key<Integer> WANDER_RADIUS = Key.of("wanderRadius", Integer.class);
     public static final Key<Integer> WAIT_LEFT = Key.of("waitLeft", Integer.class);

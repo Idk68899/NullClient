@@ -4,14 +4,21 @@ import dev.nullclient.ai.AIAgent;
 import dev.nullclient.ai.nav.MoveType;
 import dev.nullclient.ai.nav.Path;
 import dev.nullclient.ai.nav.PathNode;
+import dev.nullclient.build.BlockSpec;
+import dev.nullclient.build.BuildJob;
 import dev.nullclient.course.Course;
 import dev.nullclient.course.CourseManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gizmos.GizmoStyle;
 import net.minecraft.gizmos.Gizmos;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Real 3D lines in the world (vanilla gizmos, drawn through walls): the route the AI is following coloured by move
@@ -22,6 +29,13 @@ public final class WorldOverlay {
     public static boolean route = true;
     public static boolean course = true;
     public static boolean throughWalls = true;
+    public static boolean hologram = true;
+    public static boolean showDone = false;
+    private static final int HOLO_MAX = 420;
+    private record Ghost(BlockPos pos, BlockSpec spec, int rel) {
+    }
+    private static final List<Ghost> ghosts = new ArrayList<>();
+    private static long ghostsAt = -100;
     /** Set when the gizmo API threw; the caller falls back to particles. */
     private static boolean broken;
 
@@ -85,6 +99,9 @@ public final class WorldOverlay {
             }
             if (course) {
                 drawCourse(mc);
+            }
+            if (hologram) {
+                drawBuild(mc);
             }
         } catch (Throwable t) {
             broken = true;
@@ -160,6 +177,83 @@ public final class WorldOverlay {
                 line(new Vec3(p.x + 0.5, p.y, p.z + 0.5), new Vec3(p.x + 0.5, p.y + 14.0, p.z + 0.5), colour, 2.0f);
             }
             prev = here;
+        }
+    }
+
+    // ------------------------------------------------------------------ build hologram
+
+    private static int holoColour(BlockSpec s) {
+        if (s.isAir()) {
+            return 0xFFFF3B3B;
+        }
+        return switch (s.id()) {
+            case "piston", "sticky_piston", "observer", "hopper", "dispenser", "dropper" -> 0xFFFF9A3C;
+            case "redstone_wire", "redstone_torch", "lever", "repeater", "comparator", "redstone_block" -> 0xFFFF4A6A;
+            case "water" -> 0xFF4AA8FF;
+            case "lava" -> 0xFFFF6A00;
+            case "sugar_cane" -> 0xFF55EE77;
+            case "sand", "red_sand" -> 0xFFF2E09A;
+            default -> 0xFFD8E4FF;
+        };
+    }
+
+    private static void drawBuild(Minecraft mc) {
+        BuildJob job = BuildJob.INSTANCE;
+        if (!job.has() || job.anchor() == null || job.turned() == null) {
+            return;
+        }
+        long time = mc.level.getGameTime();
+        if (time - ghostsAt >= 10) {
+            ghostsAt = time;
+            rebuildGhosts(mc, job);
+        }
+        // overall footprint
+        BlockPos mn = job.abs(job.turned().min());
+        BlockPos mx = job.abs(job.turned().max());
+        box(new AABB(mn.getX(), mn.getY(), mn.getZ(), mx.getX() + 1, mx.getY() + 1, mx.getZ() + 1), 0xFFFFFFFF);
+        BlockPos a = job.anchor();
+        line(new Vec3(a.getX() + 0.5, a.getY() + 1, a.getZ() + 0.5), new Vec3(a.getX() + 0.5, a.getY() + 7, a.getZ() + 0.5), 0xFFFFFFFF, 2.0f);
+        for (Ghost g : ghosts) {
+            BlockPos q = g.pos();
+            boolean skipped = job.skipped().contains(q);
+            int c = skipped ? 0xFFFF00FF : holoColour(g.spec());
+            double in = g.spec().isAir() ? 0.3 : 0.07;
+            box(new AABB(q.getX() + in, q.getY() + in, q.getZ() + in, q.getX() + 1 - in, q.getY() + 1 - in, q.getZ() + 1 - in), c);
+            // facing arrow so pistons and observers can be checked before building
+            if (g.spec().facing() != null && !g.spec().isAir()) {
+                Vec3 ctr = Vec3.atCenterOf(q);
+                var f = g.spec().facing();
+                line(ctr, ctr.add(f.getStepX() * 0.7, f.getStepY() * 0.7, f.getStepZ() * 0.7), 0xFFFFFFFF, 3.0f);
+            }
+        }
+    }
+
+    private static void rebuildGhosts(Minecraft mc, BuildJob job) {
+        ghosts.clear();
+        Vec3 pp = mc.player.position();
+        List<Ghost> all = new ArrayList<>();
+        for (Map.Entry<BlockPos, BlockSpec> e : job.turned().blocks().entrySet()) {
+            if (e.getKey().getY() > job.layerLimit()) {
+                continue;
+            }
+            BlockPos w = job.abs(e.getKey());
+            if (w.distToCenterSqr(pp.x, pp.y, pp.z) > 80.0 * 80.0) {
+                continue;
+            }
+            BlockState st = mc.level.getBlockState(w);
+            BlockSpec spec = e.getValue();
+            boolean matches = spec.matches(st);
+            if (matches && !showDone) {
+                continue;
+            }
+            if (spec.isAir() && st.isAir()) {
+                continue;
+            }
+            all.add(new Ghost(w, spec, e.getKey().getY()));
+        }
+        all.sort((x, y) -> Double.compare(x.pos().distToCenterSqr(pp.x, pp.y, pp.z), y.pos().distToCenterSqr(pp.x, pp.y, pp.z)));
+        for (int i = 0; i < Math.min(HOLO_MAX, all.size()); i++) {
+            ghosts.add(all.get(i));
         }
     }
 }

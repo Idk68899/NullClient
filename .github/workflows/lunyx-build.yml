@@ -1,4 +1,4 @@
-name: Build NullClient-smarter-navigation-v2
+name: Build NullClient-v4
 on:
   workflow_dispatch:
   push:

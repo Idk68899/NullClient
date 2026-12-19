@@ -23,6 +23,23 @@ Checkpoints from where you stand or from the freecam crosshair, undo/clear, save
 ### Speedrun page (menu)
 Goal buttons or any item id, count, Start/Stop, live timer, personal best per goal, recent runs (`config/nullclient/speedruns.json`), plus planning mode, fast movement, instant turn and 3D route toggles. A speedrun is the planner's Fastest mode aimed at one item; it is not a full-game route.
 
+### Build page: hologram, materials, builder
+`.ai build <design> [width] [length]` or the **Build** menu page shows the design as a hologram in the world (wireframe boxes through walls, colour by block type, arrows for the facing of pistons/observers/hoppers, red boxes for blocks that must be cleared, a white outline for the footprint). Move it (Here / Crosshair / X Y Z nudges), rotate, mirror, step through layers, read the materials list (have / need) and the verifier's findings, then **Build it** (or `.ai buildrun`).
+- **Designs:** sugar cane farm, experimental auto cane farm (observer + piston per column with a dust relay), experimental cobblestone generator, shelter.
+- **Invent:** `.ai invent sugar cane 600` (or the Invent box) searches the generator sizes, rejects anything that fails the verifier or exceeds the item budget, and picks the best yield per cost. It is a search over known modules, not free-form invention, and it says what it tried.
+- **Verifier:** planting and hydration rules, flowing-water reach, facing on directional blocks, support under dust/torches, and a static check that a signal can reach every piston. It answers "can power get there", not "is the timing right".
+- **Builder:** gathers every missing material with the normal planner (new recipes: piston, sticky piston, observer, hopper, repeater, comparator, dropper, dispenser, lever, redstone torch), clears the site, then places bottom-up. For pistons/observers/droppers it turns to the angle that gives the right facing, hoppers use the clicked side, fluids use a bucket it refills from natural water/lava within 24 blocks. Each placement is verified in the world; wrong ones are broken and retried; stubborn ones are skipped and reported.
+- **Limits:** observers and comparators need nether quartz, which the planner cannot fetch yet. Everything here is untested in a running game.
+
+### Fixes from the field logs
+- **`speedrun` was never parsed as a verb**, so `speedrun diamond_chestplate` became the item `speedrun_diamond_chestplate` ("unknown item"). Fixed; it now routes to the speedrun task.
+- **"no path" now says why** (destination chunk not loaded, nothing to stand on at the destination, own cell not standable, or how close it got and what likely blocked it) and, when no full route exists, walks to the nearest reachable point first instead of failing on the spot. `.ai why` shows the reason.
+- **Parkour:** the follower no longer hops again after landing slightly off-centre, and jumps can be switched off (`.ai parkour off`, or Tools -> Parkour jumps).
+- If a goal is in the sky (a floating block), the AI needs blocks in the inventory to pillar and may need `.ai` dig permissions; the diagnosis says so.
+
+### Schematics
+`.ai schem <https link | file name>` or the Build page. Reads Sponge `.schem` (v2/v3), Litematica `.litematic` and vanilla `.nbt` structures. Files are cached in `config/nullclient/schematics/`, so you can also drop files there. Links must be direct file links; pages that need a login or a click (most schematic sites) cannot be fetched. Air is skipped, so it places only what the file contains. Old `.schematic` files are not supported.
+
 ### Notes
 - The previous README described a "Parkour map" with checkpoints and an AI-tab route arrow. Neither existed in the source; the checkpoint system above is new.
 - `speedrun` still sets the planner to Fastest mode.

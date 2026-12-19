@@ -12,8 +12,8 @@ import java.util.Set;
 
 /** Turns free text into [verb, args...] and checks that named items and blocks exist. Understands basic commands like "get down". */
 public final class AIParse {
-    private static final Set<String> DIRECT = Set.of("goto", "wander", "follow", "stop", "down", "up", "armor");
-    private static final Set<String> ITEM_VERBS = Set.of("get", "plan", "mine", "make", "craft", "give", "find", "collect", "gather", "bring");
+    private static final Set<String> DIRECT = Set.of("goto", "wander", "follow", "stop", "down", "up", "armor", "buildrun");
+    private static final Set<String> ITEM_VERBS = Set.of("get", "plan", "mine", "make", "craft", "give", "find", "collect", "gather", "bring", "speedrun");
     private static final Set<String> FILLER = Set.of("me", "a", "an", "the", "some", "please", "pls", "i", "want", "need", "to", "can", "you", "of");
 
     private static final Set<String> NOISE = Set.of("please", "pls", "just", "can", "could", "would", "you", "kindly", "now", "me", "the",
@@ -119,7 +119,7 @@ public final class AIParse {
         }
         String verb = "get";
         if (ITEM_VERBS.contains(head)) {
-            verb = head.equals("plan") ? "plan" : head.equals("mine") ? "mine" : "get";
+            verb = head.equals("plan") ? "plan" : head.equals("mine") ? "mine" : head.equals("speedrun") ? "speedrun" : "get";
             w.remove(0);
         }
         List<String> name = new ArrayList<>();
@@ -174,7 +174,7 @@ public final class AIParse {
     /** Rejects item or block names the game does not have, with "did you mean" suggestions. */
     public static void validate(String[] task) {
         String verb = task[0];
-        if (task.length < 2 || !(verb.equals("get") || verb.equals("plan") || verb.equals("mine"))) {
+        if (task.length < 2 || !(verb.equals("get") || verb.equals("plan") || verb.equals("mine") || verb.equals("speedrun"))) {
             return;
         }
         String name = task[1];

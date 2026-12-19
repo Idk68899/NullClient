@@ -14,6 +14,21 @@
     {"out":"golden_axe","count":1,"pattern":["GG","GS"," S"],"key":{"G":"gold_ingot","S":"stick"}},
     {"out":"golden_shovel","count":1,"pattern":["G","S","S"],"key":{"G":"gold_ingot","S":"stick"}},
     {"out":"golden_hoe","count":1,"pattern":["GG"," S"," S"],"key":{"G":"gold_ingot","S":"stick"}},
-    {"out":"golden_sword","count":1,"pattern":["G","G","S"],"key":{"G":"gold_ingot","S":"stick"}}
+    {"out":"golden_sword","count":1,"pattern":["G","G","S"],"key":{"G":"gold_ingot","S":"stick"}},
+
+    {"out":"redstone_torch","count":1,"pattern":["R","S"],"key":{"R":"redstone","S":"stick"}},
+    {"out":"lever","count":1,"pattern":["S","C"],"key":{"S":"stick","C":"#cobble"}},
+    {"out":"repeater","count":1,"pattern":["TRT","SSS"],"key":{"T":"redstone_torch","R":"redstone","S":"stone"}},
+    {"out":"comparator","count":1,"pattern":[" T ","TQT","SSS"],"key":{"T":"redstone_torch","Q":"quartz","S":"stone"}},
+    {"out":"piston","count":1,"pattern":["PPP","CIC","CRC"],"key":{"P":"#planks","C":"#cobble","I":"iron_ingot","R":"redstone"}},
+    {"out":"sticky_piston","count":1,"pattern":["S","P"],"key":{"S":"slime_ball","P":"piston"}},
+    {"out":"observer","count":1,"pattern":["CCC","RRQ","CCC"],"key":{"C":"#cobble","R":"redstone","Q":"quartz"}},
+    {"out":"hopper","count":1,"pattern":["I I","ICI"," I "],"key":{"I":"iron_ingot","C":"chest"}},
+    {"out":"dispenser","count":1,"pattern":["CCC","CBC","CRC"],"key":{"C":"#cobble","B":"bow","R":"redstone"}},
+    {"out":"dropper","count":1,"pattern":["CCC","C C","CRC"],"key":{"C":"#cobble","R":"redstone"}}
+  ],
+  "gather": [
+    {"item":"sugar_cane","blocks":["sugar_cane"]},
+    {"item":"quartz","blocks":["nether_quartz_ore"],"tool":["wooden_pickaxe","stone_pickaxe","iron_pickaxe","diamond_pickaxe"]}
   ]
 }

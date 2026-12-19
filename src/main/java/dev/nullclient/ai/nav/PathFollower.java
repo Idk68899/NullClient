@@ -392,6 +392,10 @@ public final class PathFollower {
                 // creep along the axis until lined up
                 return actions;
             }
+            if (along > gap - 0.6) {
+                // already over (or on) the landing block: settle in, do not hop again
+                return actions;
+            }
             actions |= InputOverride.SPRINT;
             if (along >= takeoff) {
                 actions |= InputOverride.JUMP;

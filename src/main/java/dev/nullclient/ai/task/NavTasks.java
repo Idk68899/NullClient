@@ -1,6 +1,8 @@
 package dev.nullclient.ai.task;
 
 import dev.nullclient.ai.AIKeys;
+import dev.nullclient.ai.Say;
+import dev.nullclient.ai.AISettings;
 import dev.nullclient.ai.RunLog;
 import dev.nullclient.ai.bt.Blackboard;
 import dev.nullclient.ai.bt.Condition;
@@ -155,7 +157,7 @@ public final class NavTasks {
             WorldView view = new WorldView(level);
             search = new AStarPathfinder.Search(view, view.feetCell(p.position()), goal,
                     dig ? MAX_EXPANSIONS_DIG : MAX_EXPANSIONS, dig, pillar)
-                    .maxFall(fallLimit(p)).penalties(bb.get(AIKeys.AVOID));
+                    .maxFall(fallLimit(p)).penalties(bb.get(AIKeys.AVOID)).parkour(AISettings.parkour());
             bb.set(AIKeys.SEARCH, search);
         }
         long end = System.nanoTime() + SEARCH_NANOS;
@@ -181,11 +183,44 @@ public final class NavTasks {
                             + " - allowing tunnels and pillars (longest drop " + fallLimit(p) + ")");
                     return Status.RUNNING;
                 }
-                RunLog.add("no route at all to " + goal.toShortString() + " from " + p.blockPosition().toShortString());
-                bb.set(AIKeys.FAIL_REASON, "no path to " + goal.toShortString());
+                Path nearest = search.closestPath();
+                String why = diagnose(level, p, goal, search);
+                RunLog.add("no route at all to " + goal.toShortString() + " from " + p.blockPosition().toShortString() + ": " + why);
+                if (nearest != null && nearest.size() >= 3 && !bb.getOrDefault(AIKeys.NEAREST_TRIED, false)) {
+                    // No complete route exists. Get as close as the world allows instead of giving up on the spot;
+                    // the follow-up plan from there either finds the way or fails with the reason.
+                    bb.set(AIKeys.NEAREST_TRIED, true);
+                    bb.set(AIKeys.PATH, nearest);
+                    bb.set(AIKeys.FOLLOWER, new PathFollower(nearest));
+                    Say.talk("no full route (" + why + "). Moving to the nearest reachable point.");
+                    return Status.SUCCESS;
+                }
+                bb.set(AIKeys.FAIL_REASON, "no path to " + goal.toShortString() + " (" + why + ")");
                 bb.set(AIKeys.REPLANS, MAX_REPLANS);
                 return Status.FAILURE;
         }
+    }
+
+    /** A plain-language reason a goal could not be reached, from what the world actually looks like. */
+    private static String diagnose(ClientLevel level, LocalPlayer p, BlockPos goal, AStarPathfinder.Search search) {
+        WorldView view = new WorldView(level);
+        BlockPos start = view.feetCell(p.position());
+        if (!level.hasChunk(goal.getX() >> 4, goal.getZ() >> 4)) {
+            return "the destination is in a chunk that is not loaded; walk closer or raise render distance";
+        }
+        boolean goalOk = view.canStand(goal.getX(), goal.getY(), goal.getZ())
+                || view.canStand(goal.getX(), goal.getY() + 1, goal.getZ())
+                || view.canStand(goal.getX(), goal.getY() - 1, goal.getZ());
+        if (!goalOk) {
+            return "there is nothing to stand on at the destination (floating, inside a block, or hazardous)";
+        }
+        if (!view.canStand(start.getX(), start.getY(), start.getZ())) {
+            return "my own position " + start.toShortString() + " is not a standable cell (partial block or odd shape?)";
+        }
+        int tries = search.expansions();
+        return "explored " + tries + " cells and got to within about " + Math.round(search.closestDistance())
+                + " of it; something blocks the way (water too deep to climb out, a wall with no dig tools, or a drop longer than "
+                + fallLimit(p) + ")";
     }
 
     /** Remembers the cell a failed route was heading for so the next plan avoids it. */
@@ -240,6 +275,7 @@ public final class NavTasks {
     }
 
     static void resetNav(Blackboard bb) {
+        bb.set(AIKeys.NEAREST_TRIED, false);
         bb.set(AIKeys.PATH, null);
         bb.set(AIKeys.SEARCH, null);
         bb.set(AIKeys.FOLLOWER, null);

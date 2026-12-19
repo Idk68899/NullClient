@@ -19,7 +19,7 @@ final class ToolsPage implements Page {
     ToolsPage() { tell.onEnter = this::goTell; }
     @Override public String title() { return "Tools"; }
     @Override public int width() { return 340; }
-    @Override public int height() { return 460; }
+    @Override public int height() { return 486; }
 
     private static void run(String cmd) {
         if (!AIRuntime.started()) Ui.cmd("start");
@@ -107,6 +107,8 @@ final class ToolsPage implements Page {
         y += 28;
         ui.button("In-world route: " + (FreeCamera.routeOverlay() ? "ON" : "OFF"), x, y, half, 20, FreeCamera::toggleRouteOverlay);
         ui.button("World marker: " + (FreeCamera.destinationMarker() ? "ON" : "OFF"), x + half + 4, y, half, 20, FreeCamera::toggleDestinationMarker);
+        y += 24;
+        ui.button("Parkour jumps: " + (dev.nullclient.ai.AISettings.parkour() ? "ON" : "OFF"), x, y, w, 20, () -> dev.nullclient.ai.AISettings.setParkour(!dev.nullclient.ai.AISettings.parkour()));
         y += 24;
         ui.button("Through walls: " + (WorldOverlay.throughWalls ? "ON" : "OFF"), x, y, w, 20, () -> WorldOverlay.throughWalls = !WorldOverlay.throughWalls);
         y += 27;

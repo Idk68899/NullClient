@@ -86,6 +86,33 @@ public final class AICommand {
         return mc.level;
     }
 
+    private static int parseInt(String s, int fallback) {
+        try {
+            return Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    private static void aimHere() {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p != null) {
+            dev.nullclient.build.BuildJob.INSTANCE.setAnchor(p.blockPosition().below().relative(p.getDirection(), 3));
+        }
+    }
+
+    private void reportBuild() {
+        dev.nullclient.build.BuildJob job = dev.nullclient.build.BuildJob.INSTANCE;
+        reply("hologram: " + job.source().name + " - " + job.total() + " blocks. Move it in the Build menu page, then .ai buildrun",
+                ChatFormatting.GREEN);
+        StringBuilder bill = new StringBuilder("needs: ");
+        job.source().materials().forEach((k, v) -> bill.append(v).append(' ').append(k).append(", "));
+        reply(bill.toString(), ChatFormatting.GRAY);
+        for (String problem : job.problems()) {
+            reply("PROBLEM: " + problem, ChatFormatting.RED);
+        }
+    }
+
     private static boolean flag(String[] t, boolean current) {
         return t.length >= 3 ? t[2].equalsIgnoreCase("on") : !current;
     }
@@ -146,6 +173,70 @@ public final class AICommand {
             case "talk" -> {
                 Say.verbose = !Say.verbose;
                 reply("chat narration " + (Say.verbose ? "ON" : "OFF") + " (the action bar always shows live status)", ChatFormatting.GRAY);
+                return;
+            }
+            case "build" -> {
+                if (t.length < 3) {
+                    reply("usage: .ai build <sugarcane|sugarcane_auto|cobble|tower> [width] [length]   (shows a hologram; .ai buildrun to build)", ChatFormatting.GRAY);
+                    return;
+                }
+                int w = t.length > 3 ? parseInt(t[3], 2) : 2;
+                int l = t.length > 4 ? parseInt(t[4], 8) : 8;
+                dev.nullclient.build.Blueprint bp = dev.nullclient.build.Designs.make(t[2], w, l);
+                dev.nullclient.build.BuildJob.INSTANCE.load(bp, null);
+                aimHere();
+                reportBuild();
+                return;
+            }
+            case "invent" -> {
+                if (t.length < 3) {
+                    reply("usage: .ai invent <goal> [budget items]   e.g. .ai invent sugar cane 400", ChatFormatting.GRAY);
+                    return;
+                }
+                int budget = 600;
+                StringBuilder goal = new StringBuilder();
+                for (int i = 2; i < t.length; i++) {
+                    if (i == t.length - 1 && t[i].matches("\\d+") && t.length > 3) {
+                        budget = parseInt(t[i], 600);
+                    } else {
+                        goal.append(goal.length() == 0 ? "" : " ").append(t[i]);
+                    }
+                }
+                dev.nullclient.build.Designs.Invention inv = dev.nullclient.build.Designs.invent(goal.toString(), budget);
+                dev.nullclient.build.BuildJob.INSTANCE.load(inv.blueprint(), inv.reasoning());
+                aimHere();
+                for (String line : inv.reasoning()) {
+                    reply(line, ChatFormatting.DARK_GRAY);
+                }
+                reportBuild();
+                return;
+            }
+            case "schem" -> {
+                if (t.length < 3) {
+                    java.util.List<String> files = dev.nullclient.build.SchematicLoader.files();
+                    reply("usage: .ai schem <https link to a .schem/.litematic/.nbt file | file name>", ChatFormatting.GRAY);
+                    reply("folder: " + dev.nullclient.build.SchematicLoader.folder() + "  files: " + (files.isEmpty() ? "none" : String.join(", ", files)), ChatFormatting.GRAY);
+                    return;
+                }
+                String src = String.join(" ", java.util.Arrays.copyOfRange(t, 2, t.length));
+                reply("loading schematic...", ChatFormatting.GRAY);
+                dev.nullclient.build.SchematicLoader.loadAsync(src, bp -> {
+                    dev.nullclient.build.BuildJob.INSTANCE.load(bp, null);
+                    aimHere();
+                    reportBuild();
+                }, msg -> reply("schematic failed: " + msg, ChatFormatting.RED));
+                return;
+            }
+            case "parkour" -> {
+                boolean on = flag(t, AISettings.parkour());
+                AISettings.setParkour(on);
+                reply(on ? "parkour jumps ON - routes may use sprint jumps over gaps"
+                        : "parkour jumps OFF - routes only walk, step and drop", ChatFormatting.GREEN);
+                return;
+            }
+            case "holo" -> {
+                dev.nullclient.build.BuildJob.INSTANCE.clear();
+                reply("hologram cleared", ChatFormatting.YELLOW);
                 return;
             }
             case "menu" -> {

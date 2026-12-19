@@ -9,7 +9,9 @@
     "MinecraftAccessor",
     "MinecraftMixin",
     "WindowMixin",
-    "CameraMixin"
+    "CameraMixin",
+    "NullTitleScreenMixin",
+    "NullPauseScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 0

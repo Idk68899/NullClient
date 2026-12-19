@@ -1,49 +1,85 @@
-# NullClient
+# AUTISM Client
 
-Fabric client mod targeting Minecraft 26.2.
+AUTISM Client is the best Duping/Debugging client built for people who actually want control over what actions server recieves.
 
-## What changed in this pass
+It is not trying to be a bloated all-in-one mess with 400 random buttons nobody uses. The point is simple: useful modules, a strong macro system, clean addon support, and tools that make testing, automation, and server interaction less painful.
 
-### Pathfinding
-- **Stuck-while-digging bug fixed.** The follower counted "not moving" while the AI stood still breaking a block or placing a pillar, then failed the route after ~16 ticks. Stalls are now only counted when the AI was actually trying to move.
-- **Failed cells are soft penalties, not walls.** The old avoid set boxed the failed cell plus its four neighbours in as solid, which could cut off the only way to the goal (or the start) and force needless tunnelling. Failures now just make those cells more expensive.
-- **Slabs, farmland, paths, soul sand, carpets, snow layers** are standable. Standing on a slab used to give the planner no valid start cell. The start cell is corrected for floors a few pixels below full height.
-- **Ladders and vines**: new CLIMB moves, followed by the AI.
-- **Parkour**: landing columns are checked for clearance (no more jumps into a wall below the landing), long jumps need headroom, the AI lines up on the jump axis, jumps at the edge, and steers in the air to avoid overshooting.
-- **Smoother, faster movement**: it aims at the furthest node on a straight verified line (hitbox-width checks, no edge hugging), and re-syncs its place on the route after knockback or overshoot.
-- Search budgets raised (40k / 15k expansions) with a slightly larger per-tick slice.
-- The direct-velocity fallback no longer stays on forever after one stall, and ignores stalls caused by a wall.
+This client is built around speed, control, and not pretending that users are too stupid to touch advanced features.
 
-### 3D route lines
-Real world-space lines (vanilla gizmos), drawn through walls: the route coloured by move type (walk cyan, parkour magenta, dig orange, pillar yellow, ladder green, drop blue), boxes on the cells that need more than walking, the destination beacon, and the end of the path. Toggles: Tools -> Navigate (route / marker / through walls). Falls back to particles if the gizmo API is unavailable.
+## What It Includes
 
-### Parkour page (menu)
-Checkpoints from where you stand or from the freecam crosshair, undo/clear, save and load by name (`config/nullclient/courses/*.json`). **Run with AI** paths to each checkpoint in turn without stopping on them; **Time myself** just times you. Live timer, per-checkpoint splits with the difference to your best run, best time saved per course. The course is drawn in the world: grey = ahead, yellow = next, green = done.
+AUTISM Client includes the normal client stuff you would expect, but the main focus is on systems that are actually useful.
 
-### Speedrun page (menu)
-Goal buttons or any item id, count, Start/Stop, live timer, personal best per goal, recent runs (`config/nullclient/speedruns.json`), plus planning mode, fast movement, instant turn and 3D route toggles. A speedrun is the planner's Fastest mode aimed at one item; it is not a full-game route.
+Main features include:
 
-### Build page: hologram, materials, builder
-`.ai build <design> [width] [length]` or the **Build** menu page shows the design as a hologram in the world (wireframe boxes through walls, colour by block type, arrows for the facing of pistons/observers/hoppers, red boxes for blocks that must be cleared, a white outline for the footprint). Move it (Here / Crosshair / X Y Z nudges), rotate, mirror, step through layers, read the materials list (have / need) and the verifier's findings, then **Build it** (or `.ai buildrun`).
-- **Designs:** sugar cane farm, experimental auto cane farm (observer + piston per column with a dust relay), experimental cobblestone generator, shelter.
-- **Invent:** `.ai invent sugar cane 600` (or the Invent box) searches the generator sizes, rejects anything that fails the verifier or exceeds the item budget, and picks the best yield per cost. It is a search over known modules, not free-form invention, and it says what it tried.
-- **Verifier:** planting and hydration rules, flowing-water reach, facing on directional blocks, support under dust/torches, and a static check that a signal can reach every piston. It answers "can power get there", not "is the timing right".
-- **Builder:** gathers every missing material with the normal planner (new recipes: piston, sticky piston, observer, hopper, repeater, comparator, dropper, dispenser, lever, redstone torch), clears the site, then places bottom-up. For pistons/observers/droppers it turns to the angle that gives the right facing, hoppers use the clicked side, fluids use a bucket it refills from natural water/lava within 24 blocks. Each placement is verified in the world; wrong ones are broken and retried; stubborn ones are skipped and reported.
-- **Limits:** observers and comparators need nether quartz, which the planner cannot fetch yet. Everything here is untested in a running game.
+* module system
+* macro editor
+* custom macro actions
+* custom macro conditions
+* addon support
+* addon presets
+* LAN sync tools
+* custom payload sender
+* NBT viewer
+* packet and payload testing tools
+* HUD elements
+* commands
+* event system
 
-### Fixes from the field logs
-- **`speedrun` was never parsed as a verb**, so `speedrun diamond_chestplate` became the item `speedrun_diamond_chestplate` ("unknown item"). Fixed; it now routes to the speedrun task.
-- **"no path" now says why** (destination chunk not loaded, nothing to stand on at the destination, own cell not standable, or how close it got and what likely blocked it) and, when no full route exists, walks to the nearest reachable point first instead of failing on the spot. `.ai why` shows the reason.
-- **Parkour:** the follower no longer hops again after landing slightly off-centre, and jumps can be switched off (`.ai parkour off`, or Tools -> Parkour jumps).
-- If a goal is in the sky (a floating block), the AI needs blocks in the inventory to pillar and may need `.ai` dig permissions; the diagnosis says so.
+The client is made to be expandable. If the base client is not enough, addons can add their own modules, macro actions, conditions, presets, HUD elements, commands, events, and mixins.
 
-### Schematics
-`.ai schem <https link | file name>` or the Build page. Reads Sponge `.schem` (v2/v3), Litematica `.litematic` and vanilla `.nbt` structures. Files are cached in `config/nullclient/schematics/`, so you can also drop files there. Links must be direct file links; pages that need a login or a click (most schematic sites) cannot be fetched. Air is skipped, so it places only what the file contains. Old `.schematic` files are not supported.
+---
 
-### Notes
-- The previous README described a "Parkour map" with checkpoints and an AI-tab route arrow. Neither existed in the source; the checkpoint system above is new.
-- `speedrun` still sets the planner to Fastest mode.
+# Credits
 
-## Build
+AUTISM Client includes original code written for this project, but it also uses, references, or derives ideas/code from other open-source Minecraft client projects.
 
-The included GitHub Actions workflow builds with Java 25 and Gradle 9.5.1. The local source archive is not a compiled JAR; build it with the repository workflow or an equivalent Java 25 / Gradle 9.5.1 environment.
+Huge credit to the following developers and projects:
+
+## OpSec by aurickk
+
+Parts of AUTISM Client related to client privacy, mod detection protection, compatibility handling, and anti-fingerprinting behavior are inspired by or derived from OpSec.
+
+Project: https://github.com/aurickk/OpSec
+License: GPL-3.0
+
+## Meteor Client
+
+AUTISM Client uses ideas, structure, APIs, or source-code references from Meteor Client, especially around Fabric client architecture, modules, utilities, and client-side systems.
+
+Project: https://github.com/MeteorDevelopment/meteor-client
+License: GPL-3.0
+
+## Wurst Client
+
+AUTISM Client uses ideas, references, or code patterns from Wurst Client, one of the long-running open-source Minecraft utility clients.
+
+Project: https://github.com/Wurst-Imperium/Wurst7
+License: GPL-3.0
+
+## ExploitPreventer by NikOverflow
+
+AUTISM Client uses ideas, references, or derived logic from ExploitPreventer for protection against known client-side exploits.
+
+Project: https://github.com/NikOverflow/ExploitPreventer
+License: MIT
+
+## Dupe Radar by ErneTalu
+
+The Radar idea is credited to Dupe Radar by ErneTalu.
+
+Project: https://github.com/ErneTalu/Dupe-Radar
+
+## Better Storage ESP by bestluaucoder
+
+The Storage ESP "Ignore Structures" filters come from the Better Storage ESP addon: the idea of hiding containers that generated inside a structure, and the list of structures worth filtering.
+
+Project: https://github.com/bestluaucoder/Autism-Better-Storage-esp-1-addon/tree/main
+
+## License Notice
+
+Because AUTISM Client uses and/or derives from GPL-licensed projects, AUTISM Client is released under the GNU General Public License v3.0.
+
+Source code must stay available to users, and any redistributed modified versions must follow the same GPL-3.0 license terms.
+
+If any credit is missing or inaccurate, contact the maintainers so it can be corrected.
